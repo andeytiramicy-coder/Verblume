@@ -317,8 +317,5 @@ def api_like(item_type, item_id):
     conn.close()
     return jsonify({'status': 'ok'})
 
-
-
 if __name__ == '__main__':
-    init_db()
-    app.run(debug=True)
+    app.run(host='0.0.0.0', port=5000)

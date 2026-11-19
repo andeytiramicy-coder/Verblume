@@ -1,6 +1,8 @@
+import os
 import sqlite3
 
-DB_NAME = 'booktok.db'
+DB_NAME = '/data/booktok.db' if os.path.exists('/data') else 'booktok.db'
+
 
 
 def get_db():
