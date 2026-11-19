@@ -1,0 +1,971 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: #0f172a;
+  color: #f1f5f9;
+  line-height: 1.5;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.app-layout {
+  display: grid;
+  grid-template-columns: 250px 1fr 290px;
+  max-width: 1380px;
+  margin: 0 auto;
+  min-height: 100vh;
+  gap: 20px;
+  padding: 0 16px;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  padding: 20px 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #1e293b;
+  padding-right: 16px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 28px;
+  padding-left: 10px;
+}
+
+.side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: transparent;
+  border: none;
+  border-radius: 12px;
+  color: #94a3b8;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: 0.2s;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.nav-item:hover {
+  background: #1e293b;
+  color: #f8fafc;
+}
+
+.nav-item.active {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+.badge {
+  margin-left: auto;
+  background: #ef4444;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+
+.user-switcher {
+  background: #1e293b;
+  margin-bottom: 16px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid #334155;
+}
+
+.user-label {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-bottom: 6px;
+}
+
+.user-switcher select,
+select,
+input,
+textarea {
+  width: 100%;
+  background: #0f172a;
+  color: #f1f5f9;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.main-area {
+  padding: 20px 0;
+}
+
+.view {
+  display: none;
+}
+
+.view.active {
+  display: block;
+}
+
+.card {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 14px;
+  padding: 18px;
+  margin-bottom: 16px;
+}
+
+.btn {
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: none;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 13px;
+  transition: 0.2s;
+}
+
+.btn.primary {
+  background: #3b82f6;
+  color: #fff;
+}
+
+.btn.primary:hover {
+  background: #2563eb;
+}
+
+.btn.secondary {
+  background: #334155;
+  color: #e2e8f0;
+}
+
+.btn.danger {
+  background: #dc2626;
+  color: #fff;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+.top-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+}
+
+.top-search-bar input {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 14px;
+  outline: none;
+}
+
+.onboarding-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: rgba(59, 130, 246, 0.15);
+  border: 1px solid #3b82f6;
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+.close-banner {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.post-creator-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.post-creator-footer select {
+  max-width: 240px;
+}
+
+.post-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.role-tag {
+  font-size: 11px;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid #334155;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.attached-book-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 10px 0;
+  cursor: pointer;
+}
+
+.post-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* Книжные шортсы (Вертикальный плеер TikTok / Reels с видео) */
+.shorts-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  height: calc(100vh - 40px);
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  padding-bottom: 20px;
+}
+
+.tiktok-slide {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  min-height: calc(100vh - 60px);
+  scroll-snap-align: start;
+  border-radius: 24px;
+  border: 1px solid #334155;
+  padding: 24px;
+  display: flex;
+  justify-content: space-between;
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.tiktok-bg-video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  opacity: 0.78;
+  cursor: pointer;
+}
+
+.tiktok-content,
+.tiktok-side-actions {
+  position: relative;
+  z-index: 1;
+}
+
+.tiktok-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  padding-right: 14px;
+  pointer-events: none;
+}
+
+.tiktok-top-tags {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tiktok-story {
+  margin: auto 0;
+}
+
+.teaser-big-quote {
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: #f8fafc;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(6px);
+  padding: 16px;
+  border-radius: 16px;
+  border-left: 4px solid #3b82f6;
+  margin-bottom: 12px;
+}
+
+.tiktok-desc {
+  font-size: 13px;
+  color: #e2e8f0;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+.tiktok-bottom-info {
+  background: rgba(15, 23, 42, 0.65);
+  padding: 10px 14px;
+  border-radius: 12px;
+}
+
+.tiktok-bottom-info h3 {
+  font-size: 19px;
+  margin-bottom: 2px;
+}
+
+.tiktok-side-actions {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 16px;
+}
+
+.tiktok-action-btn {
+  background: none;
+  border: none;
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.action-circle {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid #334155;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  transition: 0.2s;
+}
+
+.tiktok-action-btn:hover .action-circle {
+  transform: scale(1.1);
+  border-color: #3b82f6;
+}
+
+/* МЕССЕНДЖЕР */
+.messenger-box {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  height: calc(100vh - 40px);
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.chat-sidebar {
+  border-right: 1px solid #334155;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-bottom: 1px solid #334155;
+}
+
+.chat-tab {
+  padding: 10px 4px;
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chat-tab.active {
+  color: #3b82f6;
+  border-bottom: 2px solid #3b82f6;
+}
+
+.chat-list {
+  overflow-y: auto;
+  flex: 1;
+}
+
+.chat-group-title {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: #64748b;
+  padding: 10px 12px 4px;
+  font-weight: 700;
+}
+
+.chat-item {
+  padding: 10px 14px;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(51, 65, 85, 0.4);
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.chat-item:hover,
+.chat-item.active {
+  background: #0f172a;
+}
+
+.chat-window {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.chat-header {
+  padding: 14px 18px;
+  border-bottom: 1px solid #334155;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #1e293b;
+}
+
+.chat-subtitle {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.chat-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.genre-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 16px;
+  background: rgba(59, 130, 246, 0.12);
+  border-bottom: 1px solid #334155;
+  font-size: 12px;
+}
+
+.genre-filter-bar select {
+  max-width: 240px;
+}
+
+.messages-list {
+  flex: 1;
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #0f172a;
+}
+
+.msg-bubble {
+  max-width: 78%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #1e293b;
+  border: 1px solid #334155;
+  align-self: flex-start;
+  font-size: 14px;
+}
+
+.msg-bubble.own {
+  align-self: flex-end;
+  background: #1d4ed8;
+  border-color: #2563eb;
+}
+
+.msg-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 11px;
+  color: #94a3b8;
+  margin-bottom: 4px;
+}
+
+.msg-bubble.own .msg-meta {
+  color: #bfdbfe;
+}
+
+.genre-book-card {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: #0f172a;
+  border-left: 4px solid #3b82f6;
+}
+
+.chat-input-bar {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid #334155;
+  background: #1e293b;
+}
+
+.chat-locked-notice {
+  padding: 14px;
+  text-align: center;
+  background: #1e293b;
+  border-top: 1px solid #334155;
+  color: #f87171;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.right-panel {
+  padding: 20px 0;
+}
+
+.trending-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.trending-item {
+  padding: 8px 10px;
+  background: #0f172a;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.trending-item:hover {
+  background: #334155;
+}
+
+.more-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.stack-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.muted-text {
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+@media (max-width: 1050px) {
+  .app-layout {
+    grid-template-columns: 220px 1fr;
+  }
+  .right-panel {
+    display: none;
+  }
+}
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+}
+
+.modal-card {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 16px;
+  padding: 24px;
+  width: 100%;
+  max-width: 380px;
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid #334155;
+  margin-bottom: 12px;
+}
+
+.admin-user-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  background: #0f172a;
+  border-radius: 10px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.avatar-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #3b82f6;
+  color: #fff;
+  font-weight: 700;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+.stack-form-sit{
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+  max-width: 300px;
+}
+/* === ПЛАВНЫЕ ПАНЕЛИ СО ЗНАЧКАМИ В РЕЖИМЕ ШОРТСОВ === */
+.sidebar, .right-panel {
+    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                padding 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.35s ease;
+}
+
+.app-layout {
+    grid-template-columns: 1fr;
+    padding-left: 76px;
+    padding-right: 68px;
+}
+
+/* --- ЛЕВАЯ ПАНЕЛЬ --- */
+.sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 64px;
+    padding: 20px 8px;
+    background: #0f172a;
+    border-right: 1px solid #1e293b;
+    overflow: hidden;
+    z-index: 1000;
+}
+
+/* Плавно скрываем текст без резкого скачка */
+.sidebar .brand span,
+.sidebar .nav-item span:first-of-type {
+    white-space: nowrap;
+    transition: opacity 0.25s ease;
+}
+
+.sidebar:not(:hover) .brand {
+    justify-content: center;
+    gap: 0;
+}
+
+.sidebar:not(:hover) .brand span {
+    opacity: 0;
+    width: 0;
+    overflow: hidden;
+}
+
+/* Аккуратная карточка профиля в свёрнутом виде */
+.sidebar .user-switcher {
+    margin-bottom: 16px;
+    transition: padding 0.3s ease, background 0.3s ease;
+}
+
+.sidebar:not(:hover) .user-switcher {
+    padding: 8px 4px;
+    display: flex;
+    justify-content: center;
+}
+
+/* === МЯГКОЕ ПОЯВЛЕНИЕ ТЕКСТА В ЛЕВОЙ ПАНЕЛИ === */
+.sidebar .brand span,
+.sidebar .nav-item span:first-of-type,
+.sidebar #guestBox,
+.sidebar #loggedUserRole,
+.sidebar #loggedUserBox .btn {
+    white-space: nowrap;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.15s ease 0s, max-height 0.3s ease;
+}
+
+/* Когда панель СВЕРНУТА: текст полностью прозрачен и не мешает центровке */
+.sidebar:not(:hover) .brand {
+    justify-content: center;
+    gap: 0;
+}
+
+.sidebar:not(:hover) .brand span,
+.sidebar:not(:hover) .nav-item span:first-of-type {
+    max-width: 0;
+}
+
+.sidebar:not(:hover) #guestBox,
+.sidebar:not(:hover) #loggedUserRole,
+.sidebar:not(:hover) #loggedUserBox .btn {
+    max-height: 0;
+    margin: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    border: none !important;
+}
+
+/* Когда навели мышку (HOVER): текст плавно проявляется с задержкой 0.12с */
+.sidebar:hover .brand span,
+.sidebar:hover .nav-item span:first-of-type,
+.sidebar:hover #guestBox,
+.sidebar:hover #loggedUserRole,
+.sidebar:hover #loggedUserBox .btn {
+    opacity: 1;
+    max-width: 200px;
+    max-height: 60px;
+    transition: opacity 0.25s ease 0.12s, max-height 0.35s ease;
+}
+
+
+/* Единое положение всех кнопок (включая Админ-панель) без сдвигов */
+.sidebar .nav-item {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    padding-left: 14px !important;
+    padding-right: 12px !important;
+    gap: 14px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+.sidebar:not(:hover) .nav-item {
+    position: relative;
+    padding-right: 0 !important;
+    gap: 0 !important;
+}
+
+.sidebar .nav-item svg {
+    margin: 0 !important;
+    flex-shrink: 0 !important;
+}
+
+/* Счётчик сообщений в углу иконки Мессенджера */
+.sidebar:not(:hover) .nav-item span:nth-of-type(2) {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    font-size: 10px;
+    padding: 1px 4px;
+    min-width: 14px;
+    line-height: 1.2;
+}
+/* Карточка профиля: компактный ник в свёрнутом виде и ровный вид при наведении */
+.sidebar .user-switcher {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 10px 4px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+}
+
+.sidebar #loggedUserBox {
+    width: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+}
+
+.sidebar .avatar-circle {
+    margin: 0 auto 6px auto !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    flex-shrink: 0 !important;
+}
+
+/* В свёрнутой панели ник сокращается до ширины полоски с троеточием (...) */
+.sidebar:not(:hover) #loggedUserName {
+    opacity: 1 !important;
+    max-height: 20px !important;
+    max-width: 52px !important;
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    display: block !important;
+    color: #94a3b8;
+}
+
+/* При наведении ник плавно возвращается к полному размеру */
+.sidebar:hover #loggedUserName {
+    max-width: 200px !important;
+    font-size: 15px !important;
+    margin-top: 2px !important;
+    transition: all 0.25s ease;
+}
+
+/* Ровная компактная кнопка «Выйти» в раскрытой панели */
+.sidebar:hover #loggedUserBox .btn {
+    width: auto !important;
+    min-width: 110px !important;
+    margin-top: 8px !important;
+    padding: 6px 16px !important;
+}
+
+
+/* Плавное раскрытие левой панели */
+.sidebar:hover {
+    width: 250px;
+    padding: 20px 16px;
+    box-shadow: 12px 0 30px rgba(0, 0, 0, 0.65);
+}
+
+/* === ПРАВАЯ ПАНЕЛЬ (КЛУБЫ И ГИЛЬДИИ ПО КЛИКУ) === */
+.right-panel {
+    display: flex !important;
+    flex-direction: column;
+    gap: 12px;
+    position: fixed;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 68px;
+    padding: 20px 6px;
+    background: #0f172a;
+    border-left: 1px solid #1e293b;
+    overflow-y: auto;
+    z-index: 1000;
+    transition: width 0.3s ease, padding 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* Прячем правую панель везде, если не открыты Лента или Мессенджер */
+.app-layout:not(:has(#view-feed.active)):not(:has(#view-messenger.active)) .right-panel {
+    display: none !important;
+}
+
+.app-layout:not(:has(#view-feed.active)):not(:has(#view-messenger.active)) {
+    padding-right: 0 !important;
+}
+
+/* В закрытом виде — две ровные кнопки со значками 🔥 и 🎭 */
+.right-panel:not(.is-open) .card {
+    width: 54px !important;
+    height: 58px !important;
+    padding: 6px 2px !important;
+    margin: 0 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 12px !important;
+    cursor: pointer;
+}
+
+.right-panel:not(.is-open) .card:hover {
+    background: #1e293b;
+    border-color: #3b82f6;
+}
+
+.right-panel:not(.is-open) .card h4 {
+    font-size: 0 !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 4px !important;
+}
+
+.right-panel:not(.is-open) .card:nth-child(1) h4::before {
+    content: "🔥";
+    font-size: 18px;
+    line-height: 1;
+}
+
+.right-panel:not(.is-open) .card:nth-child(1) h4::after {
+    content: "Клубы";
+    font-size: 10px;
+    color: #94a3b8;
+    font-weight: 500;
+}
+
+.right-panel:not(.is-open) .card:nth-child(2) h4::before {
+    content: "🎭";
+    font-size: 18px;
+    line-height: 1;
+}
+
+.right-panel:not(.is-open) .card:nth-child(2) h4::after {
+    content: "Гильдии";
+    font-size: 10px;
+    color: #94a3b8;
+    font-weight: 500;
+}
+
+.right-panel:not(.is-open) .card > :not(h4) {
+    display: none !important;
+}
+
+/* Когда панель ОТКРЫТА по клику */
+.right-panel.is-open {
+    width: 290px;
+    padding: 20px 16px;
+    box-shadow: -12px 0 30px rgba(0, 0, 0, 0.7);
+}
+
+.right-panel.is-open .card:not(.active-tab) {
+    opacity: 0.65;
+    cursor: pointer;
+}
+
+.right-panel.is-open .card:not(.active-tab) > :not(h4) {
+    display: none !important;
+}
+
+.right-panel.is-open .card.active-tab {
+    border-color: #3b82f6;
+}

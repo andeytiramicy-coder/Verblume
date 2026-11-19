@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BookTok — Книжная соцсеть и мессенджер</title>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+  <div class="app-layout">
+    <!-- 1. ЛЕВОЕ МЕНЮ -->
+    <aside class="sidebar">
+      <div class="brand">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.2">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+        </svg>
+        <span>BookTok</span>
+      </div>
+ <!-- Блок профиля / Входа внизу -->
+      <div class="user-switcher" id="userProfileBox">
+        <div id="guestBox">
+          <div class="user-label">Режим предпросмотра (Гость)</div>
+          <button class="btn primary" style="width: 100%;" onclick="openAuthModal()">Войти / Регистрация</button>
+        </div>
+        <div id="loggedUserBox" class="hidden">
+          <div class="avatar-circle" id="userAvatar">?</div>
+          <div class="user-label" id="loggedUserRole">Читатель</div>
+          <strong id="loggedUserName" style="display: block; margin-bottom: 8px; font-size: 14px;"></strong>
+          <button class="btn secondary" style="width: 100%;" onclick="logoutUser()">Выйти</button>
+        </div>
+      </div>
+
+
+      <nav class="side-nav">
+
+        <button class="nav-item active" data-view="feed">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+          <span>Главная лента</span>
+        </button>
+
+        <button class="nav-item" data-view="shorts">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <span>Книжные шортсы</span>
+        </button>
+
+        <button class="nav-item" data-view="messenger">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span>Мессенджер</span>
+          <span class="badge" id="unreadBadge">3</span>
+        </button>
+
+        <button class="nav-item" data-view="more">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="1"></circle>
+            <circle cx="19" cy="12" r="1"></circle>
+            <circle cx="5" cy="12" r="1"></circle>
+          </svg>
+          <span>Ещё и Студия</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+            <span>Настройки</span>
+        </button>
+
+        <!-- Секретная вкладка только для Администратора (Создателя) -->
+        <button class="nav-item hidden" id="adminNavBtn" data-view="admin">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+          <span style="color: #f87171;">Админ-панель</span>
+        </button>
+
+      </nav>
+    </aside>
+
+    <!-- 2. ЦЕНТРАЛЬНАЯ ОБЛАСТЬ -->
+    <main class="main-area">
+      <section id="view-settings" class="view">
+         <div class="card" id="passwordSettingsCard">
+            <h3>🔐 Настройки безопасности</h3>
+            <p class="muted-text">Смена пароля от текущего аккаунта:</p>
+            <form id="changePasswordForm" class="stack-form-sit">
+              <input type="password" id="oldPassInput" placeholder="Текущий пароль" required>
+              <input type="password" id="newPassInput" placeholder="Новый надёжный пароль" required>
+              <button type="submit" class="btn secondary">Обновить пароль</button>
+            </form>
+          </div>
+       <div class="card">
+      <h3>⚙️ Настройки профиля</h3>
+          <form id="updateProfileForm" class="stack-form-sit">
+            <input type="text" id="newUsernameInput" placeholder="Новый никнейм (оставьте пустым, если не меняете)">
+            <label class="muted-text">🖼️ Фотография аватарки (.jpg, .png):
+              <input type="file" id="newAvatarInput" accept="image/*" style="margin-top: 4px;">
+            </label>
+            <button type="submit" class="btn primary">Сохранить профиль</button>
+          </form>
+        </div>
+       </section>
+
+
+      <!-- ЭКРАН 1: ЛЕНТА -->
+      <section id="view-feed" class="view active">
+        <div class="top-search-bar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="globalSearchInput" placeholder="Поиск книг, цитат, постов и авторов...">
+        </div>
+
+        <div class="onboarding-banner" id="onboardingBanner">
+          <div>
+            <strong>💡 Как устроен BookTok:</strong> Смотри ленту и шортсы свободно! Чтобы писать в чатах, ставить лайки или выкладывать книги — войди по почте.
+          </div>
+          <button class="close-banner" id="closeBannerBtn">✕</button>
+        </div>
+
+        <form id="newPostForm" class="card post-creator">
+          <textarea id="postContent" rows="2" placeholder="Поделитесь цитатой, отзывом или мыслью о книге..." required></textarea>
+          <div class="post-creator-footer">
+            <select id="postBookSelect">
+              <option value="">Без привязки к книге</option>
+            </select>
+            <button type="submit" class="btn primary">Опубликовать</button>
+          </div>
+        </form>
+
+        <div id="feedList" class="feed-list"></div>
+      </section>
+
+      <!-- ЭКРАН 2: ШОРТСЫ -->
+      <section id="view-shorts" class="view">
+        <div id="shortsList" class="shorts-grid"></div>
+      </section>
+
+      <!-- ЭКРАН 3: МЕССЕНДЖЕР -->
+      <section id="view-messenger" class="view messenger-view">
+        <div class="messenger-box">
+          <div class="chat-sidebar">
+            <div class="chat-tabs">
+              <button class="chat-tab active" data-tab="all">Все</button>
+              <button class="chat-tab" data-tab="books">Книги</button>
+              <button class="chat-tab" data-tab="genres">Жанры</button>
+              <button class="chat-tab" data-tab="dm">Личные</button>
+            </div>
+            <div id="chatList" class="chat-list"></div>
+          </div>
+
+          <div class="chat-window">
+            <div class="chat-header" id="chatHeader">
+              <div>
+                <h3 id="activeChatTitle">Выберите чат слева</h3>
+                <span id="activeChatSubtitle" class="chat-subtitle"></span>
+              </div>
+              <div id="chatHeaderControls" class="chat-controls"></div>
+            </div>
+
+            <div id="genreFilterBar" class="genre-filter-bar hidden">
+              <span>🔔 Уведомления о новинках:</span>
+              <select id="genreSizeFilter">
+                <option value="0">Все новые книги подряд</option>
+                <option value="200000">Только крупные (от 200 000 знаков)</option>
+              </select>
+            </div>
+
+            <div id="messagesList" class="messages-list"></div>
+
+            <form id="sendMessageForm" class="chat-input-bar hidden">
+              <input type="text" id="messageInput" placeholder="Написать сообщение..." autocomplete="off" required>
+              <button type="submit" class="btn primary send-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="22" y1="2" x2="11" y2="13"></line>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+              </button>
+            </form>
+            <div id="chatLockedNotice" class="chat-locked-notice hidden"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ЭКРАН 4: ЕЩЁ И СТУДИЯ -->
+      <section id="view-more" class="view">
+        <div class="more-grid">
+          <div class="card">
+            <h3>📚 Моя книжная полка</h3>
+            <p class="muted-text">Книги, сохранённые из шортсов и ленты:</p>
+            <div id="savedBooksList" class="saved-list"></div>
+          </div>
+
+          <div class="card">
+            <h3>✍️ Опубликовать новую книгу / шортс</h3>
+            <p class="muted-text">Книга получит ветки чатов, улетит в гильдию жанра и появится в шортсах.</p>
+            <form id="newBookForm" class="stack-form">
+              <input type="text" id="bookTitle" placeholder="Название книги" required>
+              <select id="bookGenre">
+                <option value="ЛитРПГ и Фантастика">🚀 ЛитРПГ и Фантастика</option>
+                <option value="Постапокалипсис">☢️ Постапокалипсис</option>
+                <option value="Фэнтези">🐉 Фэнтези</option>
+              </select>
+              <input type="number" id="bookChars" value="220000" min="1000" step="10000" placeholder="Объём в символах (напр. 220000)" required>
+              <label class="muted-text">Цвет фона карточки (если без видео):
+                <input type="color" id="bookColor" value="#2563eb" style="height: 36px; margin-top: 4px;">
+              </label>
+              <label class="muted-text">🎬 Видео-трейлер для шортсов (.mp4 / .webm):
+                <input type="file" id="bookVideo" accept="video/mp4,video/webm" style="margin-top: 4px;">
+              </label>
+              <textarea id="bookDesc" rows="2" placeholder="Короткая аннотация..." required></textarea>
+              <textarea id="bookTeaser" rows="3" placeholder="Цепляющий отрывок-тизер для шортсов..." required></textarea>
+              <button type="submit" class="btn primary">Опубликовать и создать клуб</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ЭКРАН 5: АДМИН-ПАНЕЛЬ (ТОЛЬКО ДЛЯ СОЗДАТЕЛЯ) -->
+      <section id="view-admin" class="view">
+        <div class="card">
+          <h3>🛡️ Панель Администратора (Создателя)</h3>
+          <p class="muted-text">Управление пользователями, предупреждениями робота-модератора и глобальными банами.</p>
+          <div id="adminUsersList" style="margin-top: 16px;"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- 3. ПРАВАЯ ПАНЕЛЬ -->
+    <aside class="right-panel">
+      <div class="card">
+        <h4>🔥 Активные клубы книг</h4>
+        <div id="trendingClubs" class="trending-list"></div>
+      </div>
+      <div class="card">
+        <h4>🎭 Жанровые гильдии</h4>
+        <div id="trendingGenres" class="trending-list"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ВХОДА / РЕГИСТРАЦИИ ПО ПОЧТЕ -->
+  <div id="authModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+        <h3 id="authModalTitle">Вход в BookTok</h3>
+        <button class="close-banner" onclick="closeAuthModal()">✕</button>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="chat-tab active" id="tabLogin" onclick="switchAuthMode('login')">Вход</button>
+        <button class="chat-tab" id="tabRegister" onclick="switchAuthMode('register')">Регистрация</button>
+      </div>
+
+      <form id="authForm" class="stack-form">
+        <input type="text" id="authLoginInput" placeholder="Email (например, vetrov@mail.ru) или логин">
+        <input type="text" id="authUsernameInput" class="hidden" placeholder="Придумайте никнейм">
+        <input type="email" id="authEmailInput" class="hidden" placeholder="Ваша почта (mail.ru, yandex.ru, gmail.com)">
+        <select id="authRoleInput" class="hidden">
+          <option value="reader">👤 Я читатель</option>
+          <option value="author">✍️ Я автор книг</option>
+        </select>
+        <input type="password" id="authPasswordInput" placeholder="Пароль" required>
+        <button type="submit" class="btn primary" id="authSubmitBtn">Войти</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='state.js') }}"></script>
+  <script src="{{ url_for('static', filename='feed.js') }}"></script>
+  <script src="{{ url_for('static', filename='messenger.js') }}"></script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
