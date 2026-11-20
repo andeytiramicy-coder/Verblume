@@ -256,6 +256,47 @@ def api_add_post():
     conn.close()
     return jsonify({'status': 'ok'})
 
+@app.route('/api/posts/<int:post_id>', methods=['PUT', 'DELETE'])
+def api_manage_post(post_id):
+    conn = get_db()
+    if request.method == 'DELETE':
+        conn.execute('DELETE FROM posts WHERE id = ?', (post_id,))
+        conn.execute('DELETE FROM post_comments WHERE post_id = ?', (post_id,))
+        conn.commit()
+        conn.close()
+        return jsonify({'status': 'ok'})
+
+    data = request.json or {}
+    content = data.get('content', '').strip()
+    if not content:
+        conn.close()
+        return jsonify({'status': 'error', 'reason': 'Текст не может быть пустым'}), 400
+    conn.execute('UPDATE posts SET content = ? WHERE id = ?', (content, post_id))
+    conn.commit()
+    conn.close()
+    return jsonify({'status': 'ok'})
+
+
+@app.route('/api/posts/<int:post_id>/comments', methods=['GET', 'POST'])
+def api_post_comments(post_id):
+    conn = get_db()
+    if request.method == 'GET':
+        rows = [dict(r) for r in conn.execute(
+            'SELECT * FROM post_comments WHERE post_id = ? ORDER BY id ASC', (post_id,)
+        ).fetchall()]
+        conn.close()
+        return jsonify({'comments': rows})
+
+    data = request.json or {}
+    now = datetime.now().strftime('Сегодня, %H:%M')
+    conn.execute(
+        'INSERT INTO post_comments (post_id, user_name, text, created_at) VALUES (?, ?, ?, ?)',
+        (post_id, data.get('user_name', 'Читатель'), data.get('text', '').strip(), now)
+    )
+    conn.commit()
+    conn.close()
+    return jsonify({'status': 'ok'})
+
 
 @app.route('/api/messages/<chat_type>/<chat_id>', methods=['GET'])
 def api_get_messages(chat_type, chat_id):

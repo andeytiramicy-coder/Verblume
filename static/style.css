@@ -836,37 +836,26 @@ textarea:focus {
   z-index: 1000;
 }
 
-.sidebar .brand span,
-.sidebar .nav-item span:first-of-type {
-  white-space: nowrap;
-  transition: opacity 0.25s ease;
+.sidebar .brand {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding-left: 10px;
+  gap: 10px;
+  width: 100%;
 }
 
 .sidebar:not(:hover) .brand {
-  justify-content: center;
   gap: 0;
 }
 
-.sidebar:not(:hover) .brand span {
-  opacity: 0;
-  width: 0;
-  overflow: hidden;
+.sidebar .brand svg {
+  flex-shrink: 0;
 }
-
-.sidebar .user-switcher {
-  margin-bottom: 16px;
-  transition: padding 0.3s ease, background 0.3s ease;
-}
-
-.sidebar:not(:hover) .user-switcher {
-  padding: 8px 4px;
-  display: flex;
-  justify-content: center;
-}
-
 .sidebar .brand span,
 .sidebar .nav-item span:first-of-type,
-.sidebar #guestBox,
+.sidebar #guestBox .user-label,
+.sidebar #guestBox .btn,
 .sidebar #loggedUserRole,
 .sidebar #loggedUserBox .btn {
   white-space: nowrap;
@@ -875,17 +864,13 @@ textarea:focus {
   transition: opacity 0.15s ease 0s, max-height 0.3s ease;
 }
 
-.sidebar:not(:hover) .brand {
-  justify-content: center;
-  gap: 0;
-}
-
 .sidebar:not(:hover) .brand span,
 .sidebar:not(:hover) .nav-item span:first-of-type {
   max-width: 0;
 }
 
-.sidebar:not(:hover) #guestBox,
+.sidebar:not(:hover) #guestBox .user-label,
+.sidebar:not(:hover) #guestBox .btn,
 .sidebar:not(:hover) #loggedUserRole,
 .sidebar:not(:hover) #loggedUserBox .btn {
   max-height: 0;
@@ -897,7 +882,8 @@ textarea:focus {
 
 .sidebar:hover .brand span,
 .sidebar:hover .nav-item span:first-of-type,
-.sidebar:hover #guestBox,
+.sidebar:hover #guestBox .user-label,
+.sidebar:hover #guestBox .btn,
 .sidebar:hover #loggedUserRole,
 .sidebar:hover #loggedUserBox .btn {
   opacity: 1;
@@ -905,6 +891,7 @@ textarea:focus {
   max-height: 60px;
   transition: opacity 0.25s ease 0.12s, max-height 0.35s ease;
 }
+
 
 .sidebar .nav-item {
   display: flex !important;
@@ -915,6 +902,10 @@ textarea:focus {
   gap: 14px !important;
   width: 100% !important;
   box-sizing: border-box !important;
+}
+
+.sidebar .nav-item.hidden {
+  display: none !important;
 }
 
 .sidebar:not(:hover) .nav-item {
@@ -941,11 +932,13 @@ textarea:focus {
 .sidebar .user-switcher {
   width: 100% !important;
   box-sizing: border-box !important;
+  margin-bottom: 16px;
   padding: 10px 4px !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
   text-align: center !important;
+  transition: padding 0.3s ease, background 0.3s ease;
 }
 
 .sidebar #loggedUserBox {
@@ -953,6 +946,11 @@ textarea:focus {
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
+}
+
+.sidebar #loggedUserBox.hidden,
+.sidebar #guestBox.hidden {
+  display: none !important;
 }
 
 .sidebar .avatar-circle {
@@ -975,7 +973,16 @@ textarea:focus {
   display: block !important;
   color: var(--text-muted);
 }
+.sidebar:not(:hover) .guest-mini-label {
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--text-muted);
+  display: block;
+}
 
+.sidebar:hover .guest-mini-label {
+  display: none;
+}
 .sidebar:hover #loggedUserName {
   max-width: 200px !important;
   font-size: 15px !important;

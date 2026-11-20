@@ -1,3 +1,33 @@
+const UI_ICONS = {
+  heart: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`,
+  comment: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>`,
+  book: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>`,
+  bookmark: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>`,
+  bookmarkCheck: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path><polyline points="9 10 11 12 15 8"></polyline></svg>`,
+  trash: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>`,
+  volume: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>`,
+  ban: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>`,
+  user: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`,
+  pen: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"></path><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path></svg>`,
+  video: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>`,
+  search: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>`,
+  palette: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"></circle><circle cx="17.5" cy="10.5" r=".5"></circle><circle cx="8.5" cy="7.5" r=".5"></circle><circle cx="6.5" cy="12.5" r=".5"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path></svg>`,
+  checkFile: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="M9 15l2 2 4-4"></path></svg>`,
+  guild: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`
+};
+
+function formatStatusBadge(rawStatus) {
+  const cleanLabel = rawStatus.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
+  let icon = UI_ICONS.user;
+  if (cleanLabel.includes('Автор')) icon = UI_ICONS.pen;
+  else if (cleanLabel.includes('блогер')) icon = UI_ICONS.video;
+  else if (cleanLabel.includes('Критик')) icon = UI_ICONS.search;
+  else if (cleanLabel.includes('Иллюстратор')) icon = UI_ICONS.palette;
+  else if (cleanLabel.includes('Бета')) icon = UI_ICONS.checkFile;
+
+  return `<span class="status-mini-badge" style="display:inline-flex; align-items:center; gap:5px;">${icon}<span>${cleanLabel}</span></span>`;
+}
+
 function renderFeed() {
   const query = document.getElementById('globalSearchInput').value.toLowerCase();
   const list = document.getElementById('feedList');
@@ -9,10 +39,11 @@ function renderFeed() {
     p.user_name.toLowerCase().includes(query) ||
     (p.book_title && p.book_title.toLowerCase().includes(query))
   );
+
   filtered.forEach(post => {
     const authorProfile = (appData.users || []).find(u => u.username === post.user_name);
-    const statusesRaw = authorProfile?.statuses || post.user_role || '👤 Читатель';
-    const statusBadges = statusesRaw.split(',').map(s => `<span class="status-mini-badge">${s.trim()}</span>`).join('');
+    const statusesRaw = authorProfile?.statuses || post.user_role || 'Читатель';
+    const statusBadges = statusesRaw.split(',').map(s => formatStatusBadge(s.trim())).join('');
     const bioText = authorProfile?.bio ? `<div style="margin-top:6px; color:var(--text-muted);">${authorProfile.bio}</div>` : '';
 
     const el = document.createElement('div');
@@ -20,7 +51,7 @@ function renderFeed() {
     el.innerHTML = `
       <div class="post-header">
         <div class="user-hover-wrap">
-          <strong>${post.user_name}</strong>
+          <strong style="cursor: pointer; text-decoration: underline dotted;" onclick="openAuthorSite('${post.user_name}')">${post.user_name}</strong>
           ${statusBadges}
           <div class="user-hover-tooltip">
             <div style="font-size:11px; color:var(--text-dim); margin-bottom:4px;">Статус аккаунта:</div>
@@ -28,35 +59,42 @@ function renderFeed() {
             ${bioText}
           </div>
         </div>
-        <div>
+        <div style="display:flex; align-items:center; gap:8px;">
           <span class="muted-text">${post.created_at}</span>
-          ${user.isAdmin ? `<button class="btn danger" style="margin-left:8px" onclick="adminDeleteItem('post', ${post.id})">🗑️ Удалить</button>` : ''}
+          ${user.isAdmin ? `<button class="btn danger" style="display:inline-flex; align-items:center; gap:4px;" onclick="adminDeleteItem('post', ${post.id})">${UI_ICONS.trash}<span>Удалить</span></button>` : ''}
         </div>
       </div>
       <p>${post.content}</p>
       ${post.book_title ? `
         <div class="attached-book-pill" style="background: ${post.book_color}33; border: 1px solid ${post.book_color}"
              onclick="openBookChat(${post.book_id})">
-          📖 ${post.book_title} — Перейти в клуб книги →
+          ${UI_ICONS.book}
+          <span>${post.book_title} — Перейти в клуб книги →</span>
         </div>
       ` : ''}
       <div class="post-actions">
-        <button class="btn secondary" onclick="likeItem('post', ${post.id})">❤️ ${post.likes}</button>
-        ${post.book_id ? `<button class="btn secondary" onclick="openBookChat(${post.book_id})">💬 Обсудить</button>` : ''}
+        <button class="btn secondary" style="display:inline-flex; align-items:center; gap:6px;" onclick="likeItem('post', ${post.id})">
+          ${UI_ICONS.heart}
+          <span>${post.likes}</span>
+        </button>
+        ${post.book_id ? `
+          <button class="btn secondary" style="display:inline-flex; align-items:center; gap:6px;" onclick="openBookChat(${post.book_id})">
+            ${UI_ICONS.comment}
+            <span>Обсудить</span>
+          </button>
+        ` : ''}
       </div>
     `;
     list.appendChild(el);
   });
-
 }
-
 function renderPostBookSelect() {
   const sel = document.getElementById('postBookSelect');
   sel.innerHTML = '<option value="">Без привязки к книге</option>';
   appData.books.forEach(b => {
     const opt = document.createElement('option');
     opt.value = b.id;
-    opt.textContent = `📖 ${b.title}`;
+    opt.textContent = b.title;
     sel.appendChild(opt);
   });
 }
@@ -79,8 +117,8 @@ function renderShorts() {
       <div class="tiktok-content">
         <div class="tiktok-top-tags">
           <span class="role-tag">${book.genre}</span>
-          <span class="role-tag">📚 ${book.chars_count.toLocaleString('ru-RU')} зн.</span>
-          ${book.video_file ? '<span class="role-tag">🔊 Клик по видео = звук</span>' : ''}
+          <span class="role-tag" style="display:inline-flex; align-items:center; gap:5px;">${UI_ICONS.book}<span>${book.chars_count.toLocaleString('ru-RU')} зн.</span></span>
+          ${book.video_file ? `<span class="role-tag" style="display:inline-flex; align-items:center; gap:5px;">${UI_ICONS.volume}<span>Клик по видео = звук</span></span>` : ''}
         </div>
 
         <div class="tiktok-story">
@@ -88,31 +126,32 @@ function renderShorts() {
           <p class="tiktok-desc">${book.description}</p>
         </div>
 
-        <div class="tiktok-bottom-info">
+         <div class="tiktok-bottom-info">
           <h3>${book.title}</h3>
-          <div class="muted-text">Автор: <strong>${book.author}</strong></div>
+          <div class="muted-text">Автор: <strong style="cursor: pointer; text-decoration: underline;" onclick="openAuthorSite('${book.author}')">${book.author}</strong></div>
         </div>
+
       </div>
 
       <div class="tiktok-side-actions">
         <button class="tiktok-action-btn" onclick="likeItem('book', ${book.id})">
-          <span class="action-circle">❤️</span>
+          <span class="action-circle">${UI_ICONS.heart}</span>
           <span>${book.likes}</span>
         </button>
 
         <button class="tiktok-action-btn" onclick="openBookChat(${book.id})">
-          <span class="action-circle">💬</span>
+          <span class="action-circle">${UI_ICONS.comment}</span>
           <span>Чат</span>
         </button>
 
         <button class="tiktok-action-btn" onclick="toggleSaveBook(${book.id})">
-          <span class="action-circle">${isSaved ? '✅' : '🔖'}</span>
+          <span class="action-circle">${isSaved ? UI_ICONS.bookmarkCheck : UI_ICONS.bookmark}</span>
           <span>${isSaved ? 'В полке' : 'Полка'}</span>
         </button>
 
         ${user.isAdmin ? `
           <button class="tiktok-action-btn" onclick="adminDeleteItem('book', ${book.id})">
-            <span class="action-circle" style="border-color:#ef4444">🗑️</span>
+            <span class="action-circle" style="border-color:#ef4444; color:#ef4444;">${UI_ICONS.trash}</span>
             <span style="color:#f87171">Удалить</span>
           </button>
         ` : ''}
@@ -132,9 +171,9 @@ function toggleSaveBook(bookId) {
   renderShorts();
   renderSavedBooks();
 }
-
 function renderSavedBooks() {
   const list = document.getElementById('savedBooksList');
+  if (!list) return;
   list.innerHTML = '';
   const saved = appData.books.filter(b => appData.savedBookIds.includes(b.id));
   if (!saved.length) {
@@ -144,8 +183,8 @@ function renderSavedBooks() {
   saved.forEach(b => {
     const div = document.createElement('div');
     div.className = 'trending-item';
-    div.style.marginTop = '8px';
-    div.textContent = `📖 ${b.title} — ${b.author}`;
+    div.style.cssText = 'margin-top:8px; display:flex; align-items:center; gap:8px;';
+    div.innerHTML = `${UI_ICONS.book}<span>${b.title} — ${b.author}</span>`;
     div.onclick = () => openBookChat(b.id);
     list.appendChild(div);
   });
@@ -153,27 +192,32 @@ function renderSavedBooks() {
 
 function renderRightWidgets() {
   const clubs = document.getElementById('trendingClubs');
-  clubs.innerHTML = '';
-  appData.books.forEach(b => {
-    const div = document.createElement('div');
-    div.className = 'trending-item';
-    div.innerHTML = `<strong>📖 ${b.title}</strong><br><span class="muted-text">${b.genre}</span>`;
-    div.onclick = () => openBookChat(b.id);
-    clubs.appendChild(div);
-  });
+  if (clubs) {
+    clubs.innerHTML = '';
+    appData.books.forEach(b => {
+      const div = document.createElement('div');
+      div.className = 'trending-item';
+      div.innerHTML = `<div style="display:flex; align-items:center; gap:6px;">${UI_ICONS.book}<strong>${b.title}</strong></div><span class="muted-text">${b.genre}</span>`;
+      div.onclick = () => openBookChat(b.id);
+      clubs.appendChild(div);
+    });
+  }
 
   const genresBox = document.getElementById('trendingGenres');
-  genresBox.innerHTML = '';
-  appData.genres.forEach(g => {
-    const div = document.createElement('div');
-    div.className = 'trending-item';
-    div.textContent = `${g.icon} ${g.name}`;
-    div.onclick = () => {
-      switchView('messenger');
-      selectChat({ type: 'genre', id: String(g.id), title: `${g.icon} Гильдия: ${g.name}`, subtitle: g.description });
-    };
-    genresBox.appendChild(div);
-  });
+  if (genresBox) {
+    genresBox.innerHTML = '';
+    appData.genres.forEach(g => {
+      const div = document.createElement('div');
+      div.className = 'trending-item';
+      div.style.cssText = 'display:flex; align-items:center; gap:8px;';
+      div.innerHTML = `${UI_ICONS.guild}<span>${g.name}</span>`;
+      div.onclick = () => {
+        switchView('messenger');
+        selectChat({ type: 'genre', id: String(g.id), title: `Гильдия: ${g.name}`, subtitle: g.description });
+      };
+      genresBox.appendChild(div);
+    });
+  }
 }
 
 function renderAdminPanel() {
@@ -190,10 +234,294 @@ function renderAdminPanel() {
         <strong>${u.username}</strong> (${u.email || 'без почты'}) • Роль: ${u.role}<br>
         <span class="muted-text">Предупреждения: ${u.warnings}/3 ${u.is_banned ? `• <span style="color:#f87171">В БАНЕ (${u.ban_reason})</span>` : ''}</span>
       </div>
-      <button class="btn ${u.is_banned ? 'secondary' : 'danger'}" onclick="adminGlobalBan('${u.username}')">
-        ${u.is_banned ? 'Разбанить' : '🔨 Бан на сайте'}
+           <button class="btn ${u.is_banned ? 'secondary' : 'danger'}" style="display:inline-flex; align-items:center; gap:5px;" onclick="adminGlobalBan('${u.username}')">
+        ${u.is_banned ? 'Разбанить' : `${UI_ICONS.ban}<span>Бан на сайте</span>`}
       </button>
     `;
     box.appendChild(row);
   });
 }
+
+// === МИНИ-САЙТ / СТЕНА АВТОРА ===
+let currentAuthorSiteName = null;
+let previousViewBeforeAuthor = 'feed';
+
+function openAuthorSite(authorName) {
+  if (!authorName) return;
+  const activeView = document.querySelector('.view.active');
+  if (activeView && activeView.id !== 'view-author') {
+    previousViewBeforeAuthor = activeView.id.replace('view-', '');
+  }
+  currentAuthorSiteName = authorName;
+  switchView('author');
+  renderAuthorSite(authorName);
+}
+
+function goBackFromAuthorSite() {
+  switchView(previousViewBeforeAuthor || 'feed');
+}
+
+function toggleAuthorSubscribe(authorName) {
+  if (!requireAuth()) return;
+  let subs = JSON.parse(localStorage.getItem('verblume_subs') || '[]');
+  subs = subs.includes(authorName) ? subs.filter(n => n !== authorName) : [...subs, authorName];
+  localStorage.setItem('verblume_subs', JSON.stringify(subs));
+  renderAuthorSite(authorName);
+}
+
+function renderAuthorSite(authorName) {
+  const user = getCurrentUser();
+  const profile = (appData.users || []).find(u => u.username === authorName);
+  const authorBooks = appData.books.filter(b => b.author === authorName);
+  const authorPosts = appData.posts.filter(p => p.user_name === authorName);
+
+  const avatarEl = document.getElementById('authorSiteAvatar');
+  avatarEl.innerHTML = profile?.avatar_file
+    ? `<img src="/static/avatars/${profile.avatar_file}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
+    : authorName.charAt(0).toUpperCase();
+
+  document.getElementById('authorSiteName').textContent = authorName;
+
+  const statusesRaw = profile?.statuses || (authorBooks.length ? '✍️ Автор' : '👤 Читатель');
+  document.getElementById('authorSiteBadges').innerHTML = statusesRaw.split(',').map(s => formatStatusBadge(s.trim())).join('');
+  document.getElementById('authorSiteBio').textContent = profile?.bio || 'Автор делится своими книгами, заметками и новостями на стене.';
+
+  const actionsEl = document.getElementById('authorSiteActions');
+  if (user.name === authorName) {
+    actionsEl.innerHTML = `<button type="button" class="btn primary" onclick="switchView('more'); switchStudioSection('blog');">✍️ Управлять блогом</button>`;
+  } else {
+    const subs = JSON.parse(localStorage.getItem('verblume_subs') || '[]');
+    const isSub = subs.includes(authorName);
+    actionsEl.innerHTML = `
+      <button type="button" class="btn ${isSub ? 'secondary' : 'primary'}" onclick="toggleAuthorSubscribe('${authorName}')">${isSub ? '✓ Вы подписаны' : '+ Подписаться'}</button>
+      <button type="button" class="btn secondary" onclick="switchView('messenger'); selectChat({ type: 'dm', id: '${authorName}', title: '${authorName}', subtitle: 'Личные сообщения' });">✉️ Написать</button>
+    `;
+  }
+
+  const booksCard = document.getElementById('authorSiteBooksCard');
+  const booksList = document.getElementById('authorSiteBooks');
+  if (authorBooks.length === 0) {
+    booksCard.classList.add('hidden');
+  } else {
+    booksCard.classList.remove('hidden');
+    booksList.innerHTML = authorBooks.map(b => `
+      <div class="trending-item" style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;" onclick="openBookChat(${b.id})">
+        <div style="display:flex; align-items:center; gap:8px;">
+          ${UI_ICONS.book}
+          <div><strong>${b.title}</strong><div class="muted-text" style="font-size:12px;">${b.genre} • ${b.chars_count.toLocaleString('ru-RU')} зн.</div></div>
+        </div>
+        <span class="muted-text">Открыть клуб →</span>
+      </div>
+    `).join('');
+  }
+
+  const wallEl = document.getElementById('authorSiteWall');
+  if (authorPosts.length === 0) {
+    wallEl.innerHTML = `<div class="card"><p class="muted-text">На стене пока нет записей.</p></div>`;
+    return;
+  }
+
+  wallEl.innerHTML = authorPosts.map(post => `
+    <div class="card">
+      <div class="post-header"><strong>${post.user_name}</strong><span class="muted-text">${post.created_at}</span></div>
+      <p style="white-space: pre-line;">${post.content}</p>
+      ${post.book_title ? `<div class="attached-book-pill" style="background: ${post.book_color}33; border: 1px solid ${post.book_color}" onclick="openBookChat(${post.book_id})">${UI_ICONS.book}<span>${post.book_title} — Перейти в клуб книги →</span></div>` : ''}
+      <div class="post-actions">
+        <button class="btn secondary" style="display:inline-flex; align-items:center; gap:6px;" onclick="likeItem('post', ${post.id}).then(() => renderAuthorSite('${authorName}'))">${UI_ICONS.heart}<span>${post.likes}</span></button>
+        <button class="btn secondary" style="display:inline-flex; align-items:center; gap:6px;" onclick="togglePostComments(${post.id})">${UI_ICONS.comment}<span>Комментарии</span></button>
+      </div>
+      <div id="commentsBox-${post.id}" class="hidden" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-color);">
+        <div id="commentsList-${post.id}" class="stack-form" style="gap: 8px; margin-bottom: 10px;"></div>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="commentInput-${post.id}" placeholder="Написать комментарий на стене...">
+          <button type="button" class="btn primary" onclick="submitPostComment(${post.id})">Отправить</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function togglePostComments(postId) {
+  const box = document.getElementById(`commentsBox-${postId}`);
+  if (!box) return;
+  box.classList.toggle('hidden');
+  if (!box.classList.contains('hidden')) await loadPostComments(postId);
+}
+
+async function loadPostComments(postId) {
+  const listEl = document.getElementById(`commentsList-${postId}`);
+  if (!listEl) return;
+  const res = await fetch(`/api/posts/${postId}/comments`);
+  const data = await res.json();
+  listEl.innerHTML = (!data.comments || data.comments.length === 0)
+    ? `<div class="muted-text" style="font-size: 12px;">Комментариев пока нет. Будьте первым!</div>`
+    : data.comments.map(c => `<div style="background: var(--bg-hover); padding: 8px 12px; border-radius: 8px; font-size: 13px;"><div style="display:flex; justify-content:space-between; margin-bottom:2px;"><strong>${c.user_name}</strong><span class="muted-text" style="font-size:11px;">${c.created_at}</span></div><div>${c.text}</div></div>`).join('');
+}
+
+async function submitPostComment(postId) {
+  if (!requireAuth()) return;
+  const input = document.getElementById(`commentInput-${postId}`);
+  const text = input.value.trim();
+  if (!text) return;
+  const user = getCurrentUser();
+  const res = await fetch(`/api/posts/${postId}/comments`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ user_name: user.name, text })
+  });
+  if (res.ok) { input.value = ''; await loadPostComments(postId); }
+}
+
+// === УПРАВЛЕНИЕ БЛОГОМ В СТУДИИ АВТОРА ===
+function switchStudioSection(section) {
+  const isBooks = section === 'books';
+  document.getElementById('studioTabBooks')?.classList.toggle('active', isBooks);
+  document.getElementById('studioTabBlog')?.classList.toggle('active', !isBooks);
+  document.getElementById('studioBooksSection')?.classList.toggle('hidden', !isBooks);
+  document.getElementById('studioBlogSection')?.classList.toggle('hidden', isBooks);
+
+  if (!isBooks) {
+    renderStudioBlog();
+  }
+}
+
+function renderStudioBlog() {
+  const user = getCurrentUser();
+  if (!user) return;
+
+  // Заполняем список книг для привязки
+  const bookSel = document.getElementById('studioBlogBookSelect');
+  if (bookSel) {
+    bookSel.innerHTML = '<option value="">Без привязки к книге</option>' +
+      appData.books.map(b => `<option value="${b.id}">${b.title}</option>`).join('');
+  }
+
+  // Фильтруем только записи текущего автора
+  const myPosts = appData.posts.filter(p => p.user_name === user.name);
+  const totalLikes = myPosts.reduce((sum, p) => sum + (p.likes || 0), 0);
+
+  const statsEl = document.getElementById('studioBlogStats');
+  if (statsEl) {
+    statsEl.textContent = `Записей: ${myPosts.length} • Лайков: ${totalLikes}`;
+  }
+
+  const listEl = document.getElementById('studioMyPostsList');
+  if (!listEl) return;
+
+  if (myPosts.length === 0) {
+    listEl.innerHTML = `<p class="muted-text">Вы ещё не опубликовали ни одной записи на своей стене.</p>`;
+    return;
+  }
+
+  listEl.innerHTML = myPosts.map(post => `
+    <div class="card" style="background: var(--bg-hover);">
+      <div class="post-header">
+        <span class="muted-text">${post.created_at}</span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn secondary" style="padding: 4px 10px; font-size: 12px;" onclick="editBlogPost(${post.id})">✏️ Править</button>
+          <button type="button" class="btn danger" style="padding: 4px 10px; font-size: 12px;" onclick="deleteBlogPost(${post.id})">🗑️ Удалить</button>
+        </div>
+      </div>
+      <p style="white-space: pre-line; margin: 8px 0;">${post.content}</p>
+      <div class="post-actions">
+        <span class="muted-text" style="display:inline-flex; align-items:center; gap:5px;">
+          ${UI_ICONS.heart} ${post.likes} лайков
+        </span>
+        <button type="button" class="btn secondary" style="padding: 4px 10px; font-size: 12px;" onclick="toggleStudioComments(${post.id})">
+          💬 Отследить комментарии
+        </button>
+      </div>
+      <div id="studioComments-${post.id}" class="hidden" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-color);"></div>
+    </div>
+  `).join('');
+}
+
+async function toggleStudioComments(postId) {
+  const box = document.getElementById(`studioComments-${postId}`);
+  if (!box) return;
+  box.classList.toggle('hidden');
+  if (!box.classList.contains('hidden')) {
+    const res = await fetch(`/api/posts/${postId}/comments`);
+    const data = await res.json();
+    if (!data.comments || data.comments.length === 0) {
+      box.innerHTML = `<span class="muted-text" style="font-size:12px;">Комментариев пока нет.</span>`;
+    } else {
+      box.innerHTML = data.comments.map(c => `
+        <div style="font-size:12px; margin-bottom:6px;">
+          <strong>${c.user_name}</strong> <span class="muted-text">(${c.created_at})</span>: ${c.text}
+        </div>
+      `).join('');
+    }
+  }
+}
+
+function editBlogPost(postId) {
+  const post = appData.posts.find(p => p.id === postId);
+  if (!post) return;
+  document.getElementById('editingPostId').value = post.id;
+  document.getElementById('studioBlogText').value = post.content;
+  document.getElementById('studioBlogBookSelect').value = post.book_id || '';
+  document.getElementById('blogEditorTitle').textContent = '✏️ Редактирование записи';
+  document.getElementById('studioBlogSubmitBtn').textContent = '💾 Сохранить изменения';
+  document.getElementById('studioBlogCancelEditBtn').classList.remove('hidden');
+}
+
+function cancelEditBlogPost() {
+  document.getElementById('editingPostId').value = '';
+  document.getElementById('studioBlogForm').reset();
+  document.getElementById('blogEditorTitle').textContent = '📝 Новая запись в блог';
+  document.getElementById('studioBlogSubmitBtn').textContent = '🚀 Опубликовать на стене';
+  document.getElementById('studioBlogCancelEditBtn').classList.add('hidden');
+}
+
+async function deleteBlogPost(postId) {
+  if (!confirm('Удалить эту запись со стены и из общей ленты?')) return;
+  const res = await fetch(`/api/posts/${postId}`, { method: 'DELETE' });
+  if (res.ok) {
+    await loadAllData();
+    renderStudioBlog();
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('studioBlogForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!requireAuth()) return;
+
+    const user = getCurrentUser();
+    const editingId = document.getElementById('editingPostId').value;
+    const content = document.getElementById('studioBlogText').value.trim();
+    const bookId = document.getElementById('studioBlogBookSelect').value;
+
+    if (!content) return;
+
+    if (editingId) {
+      const res = await fetch(`/api/posts/${editingId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content })
+      });
+      if (res.ok) {
+        cancelEditBlogPost();
+        await loadAllData();
+        renderStudioBlog();
+      }
+    } else {
+      const res = await fetch('/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_name: user.name,
+          user_role: user.isAdmin ? 'Администратор' : (user.isAuthor ? 'Автор' : 'Читатель'),
+          book_id: bookId,
+          content
+        })
+      });
+      if (res.ok) {
+        cancelEditBlogPost();
+        await loadAllData();
+        renderStudioBlog();
+      }
+    }
+  });
+});

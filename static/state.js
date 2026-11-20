@@ -99,8 +99,19 @@ function updateProfileUI() {
       });
     }
   } else {
-    guestBox?.classList.remove('hidden');
-    loggedBox?.classList.add('hidden');
+      if (guestBox) {
+      guestBox.classList.remove('hidden');
+      guestBox.style.display = 'block';
+    }
+    if (loggedBox) {
+      loggedBox.classList.add('hidden');
+      loggedBox.style.display = 'none';
+    }
+    if (avatarBox) avatarBox.textContent = '?';
+    const nameEl = document.getElementById('loggedUserName');
+    if (nameEl) nameEl.textContent = '';
+    const roleEl = document.getElementById('loggedUserRole');
+    if (roleEl) roleEl.textContent = 'Гость';
   }
 }
 

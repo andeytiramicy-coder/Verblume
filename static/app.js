@@ -23,12 +23,13 @@ function switchAuthMode(mode) {
 }
 
 function logoutUser() {
-  appData.currentUser = null;
+   appData.currentUser = null;
+  appData.activeChat = null;
   localStorage.removeItem('booktok_user');
   updateProfileUI();
+  switchView('feed');
   renderFeed();
   renderShorts();
-  if (appData.activeChat) selectChat(appData.activeChat);
 }
 
 async function adminGlobalBan(username) {
@@ -862,8 +863,140 @@ async function saveAccountStatuses() {
     return;
   }
 
-  appData.currentUser = data.user;
+    appData.currentUser = data.user;
   localStorage.setItem('booktok_user', JSON.stringify(data.user));
   updateProfileUI();
   alert('✅ Статусы аккаунта и описание сохранены!');
 }
+
+// === УПРАВЛЕНИЕ БЛОГОМ В СТУДИИ АВТОРА ===
+function switchStudioSection(section) {
+  const isBooks = section === 'books';
+  document.getElementById('studioTabBooks')?.classList.toggle('active', isBooks);
+  document.getElementById('studioTabBlog')?.classList.toggle('active', !isBooks);
+  document.getElementById('studioBooksSection')?.classList.toggle('hidden', !isBooks);
+  document.getElementById('studioBlogSection')?.classList.toggle('hidden', isBooks);
+  if (!isBooks) renderStudioBlog();
+}
+
+function renderStudioBlog() {
+  const user = getCurrentUser();
+  if (!user) return;
+
+  const bookSel = document.getElementById('studioBlogBookSelect');
+  if (bookSel) {
+    bookSel.innerHTML = '<option value="">Без привязки к книге</option>' +
+      appData.books.map(b => `<option value="${b.id}">${b.title}</option>`).join('');
+  }
+
+  const myPosts = appData.posts.filter(p => p.user_name === user.name);
+  const totalLikes = myPosts.reduce((sum, p) => sum + (p.likes || 0), 0);
+
+  const statsEl = document.getElementById('studioBlogStats');
+  if (statsEl) statsEl.textContent = `Записей: ${myPosts.length} • Лайков: ${totalLikes}`;
+
+  const listEl = document.getElementById('studioMyPostsList');
+  if (!listEl) return;
+
+  if (myPosts.length === 0) {
+    listEl.innerHTML = `<p class="muted-text">Вы ещё не опубликовали ни одной записи на своей стене.</p>`;
+    return;
+  }
+
+  listEl.innerHTML = myPosts.map(post => `
+    <div class="card" style="background: var(--bg-hover);">
+      <div class="post-header">
+        <span class="muted-text">${post.created_at}</span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn secondary" style="padding: 4px 10px; font-size: 12px;" onclick="editBlogPost(${post.id})">✏️ Править</button>
+          <button type="button" class="btn danger" style="padding: 4px 10px; font-size: 12px;" onclick="deleteBlogPost(${post.id})">🗑️ Удалить</button>
+        </div>
+      </div>
+      <p style="white-space: pre-line; margin: 8px 0;">${post.content}</p>
+      <div class="post-actions">
+        <span class="muted-text" style="display:inline-flex; align-items:center; gap:5px;">
+          ${UI_ICONS.heart} ${post.likes} лайков
+        </span>
+        <button type="button" class="btn secondary" style="padding: 4px 10px; font-size: 12px;" onclick="toggleStudioComments(${post.id})">
+          💬 Отследить комментарии
+        </button>
+      </div>
+      <div id="studioComments-${post.id}" class="hidden" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-color);"></div>
+    </div>
+  `).join('');
+}
+
+async function toggleStudioComments(postId) {
+  const box = document.getElementById(`studioComments-${postId}`);
+  if (!box) return;
+  box.classList.toggle('hidden');
+  if (!box.classList.contains('hidden')) {
+    const res = await fetch(`/api/posts/${postId}/comments`);
+    const data = await res.json();
+    box.innerHTML = (!data.comments || data.comments.length === 0)
+      ? `<span class="muted-text" style="font-size:12px;">Комментариев пока нет.</span>`
+      : data.comments.map(c => `<div style="font-size:12px; margin-bottom:6px;"><strong>${c.user_name}</strong> <span class="muted-text">(${c.created_at})</span>: ${c.text}</div>`).join('');
+  }
+}
+
+function editBlogPost(postId) {
+  const post = appData.posts.find(p => p.id === postId);
+  if (!post) return;
+  document.getElementById('editingPostId').value = post.id;
+  document.getElementById('studioBlogText').value = post.content;
+  document.getElementById('studioBlogBookSelect').value = post.book_id || '';
+  document.getElementById('blogEditorTitle').textContent = '✏️ Редактирование записи';
+  document.getElementById('studioBlogSubmitBtn').textContent = '💾 Сохранить изменения';
+  document.getElementById('studioBlogCancelEditBtn').classList.remove('hidden');
+}
+
+function cancelEditBlogPost() {
+  document.getElementById('editingPostId').value = '';
+  document.getElementById('studioBlogForm').reset();
+  document.getElementById('blogEditorTitle').textContent = '📝 Новая запись в блог';
+  document.getElementById('studioBlogSubmitBtn').textContent = '🚀 Опубликовать на стене';
+  document.getElementById('studioBlogCancelEditBtn').classList.add('hidden');
+}
+
+async function deleteBlogPost(postId) {
+  if (!confirm('Удалить эту запись со стены и из общей ленты?')) return;
+  const res = await fetch(`/api/posts/${postId}`, { method: 'DELETE' });
+  if (res.ok) {
+    await loadAllData();
+    renderStudioBlog();
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('studioBlogForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!requireAuth()) return;
+
+    const user = getCurrentUser();
+    const editingId = document.getElementById('editingPostId').value;
+    const content = document.getElementById('studioBlogText').value.trim();
+    const bookId = document.getElementById('studioBlogBookSelect').value;
+    if (!content) return;
+
+    if (editingId) {
+      const res = await fetch(`/api/posts/${editingId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content })
+      });
+      if (res.ok) { cancelEditBlogPost(); await loadAllData(); renderStudioBlog(); }
+    } else {
+      const res = await fetch('/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_name: user.name,
+          user_role: user.isAdmin ? 'Администратор' : (user.isAuthor ? 'Автор' : 'Читатель'),
+          book_id: bookId,
+          content
+        })
+      });
+      if (res.ok) { cancelEditBlogPost(); await loadAllData(); renderStudioBlog(); }
+    }
+  });
+});
