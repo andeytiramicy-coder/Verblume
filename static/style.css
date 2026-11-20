@@ -1057,25 +1057,38 @@ textarea:focus {
 }
 
 .right-panel:not(.is-open) .card:nth-child(1) h4::before {
-  content: "🔥";
+  content: "👥";
   font-size: 18px;
   line-height: 1;
 }
 
 .right-panel:not(.is-open) .card:nth-child(1) h4::after {
-  content: "Клубы";
+  content: "Группы";
   font-size: 10px;
   color: var(--text-muted);
   font-weight: 500;
 }
 
 .right-panel:not(.is-open) .card:nth-child(2) h4::before {
-  content: "🎭";
+  content: "🔥";
   font-size: 18px;
   line-height: 1;
 }
 
 .right-panel:not(.is-open) .card:nth-child(2) h4::after {
+  content: "Клубы";
+  font-size: 10px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.right-panel:not(.is-open) .card:nth-child(3) h4::before {
+  content: "🎭";
+  font-size: 18px;
+  line-height: 1;
+}
+
+.right-panel:not(.is-open) .card:nth-child(3) h4::after {
   content: "Гильдии";
   font-size: 10px;
   color: var(--text-muted);
@@ -1579,6 +1592,264 @@ textarea:focus {
   color: var(--accent);
   border: 1px solid var(--accent);
 }
+
+/* === АДАПТАЦИЯ ПОД ТЕЛЕФОНЫ (МОБИЛЬНАЯ ВЕРСИЯ) === */
+@media (max-width: 768px) {
+  .app-layout {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+
+  .main-area {
+    padding-top: 66px;
+    padding-bottom: 78px;
+  }
+
+  /* На экранах с правой панелью оставляем место под её плашки сверху */
+  .app-layout:has(#view-feed.active) .main-area,
+  .app-layout:has(#view-messenger.active) .main-area {
+    padding-top: 128px;
+  }
+
+  /* 1. Верхняя шапка (логотип + профиль/вход) */
+  .sidebar,
+  .sidebar:hover {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: auto;
+    width: 100% !important;
+    height: 54px;
+    padding: 0 12px !important;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    border-right: none;
+    border-bottom: 1px solid var(--border-color);
+    box-shadow: none !important;
+    overflow: visible;
+    z-index: 1001;
+  }
+
+  .sidebar .brand {
+    margin-bottom: 0;
+    padding-left: 0;
+    width: auto;
+    font-size: 18px;
+    gap: 8px !important;
+  }
+
+  .sidebar .brand span {
+    opacity: 1 !important;
+    max-width: 150px !important;
+  }
+
+  .sidebar .user-switcher {
+    width: auto !important;
+    margin-bottom: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    flex-direction: row !important;
+  }
+
+  .sidebar #guestBox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sidebar #guestBox .avatar-circle,
+  .sidebar #guestBox .guest-mini-label,
+  .sidebar #guestBox .user-label,
+  .sidebar #loggedUserRole {
+    display: none !important;
+  }
+
+  .sidebar #guestBox .btn {
+    opacity: 1 !important;
+    max-height: none !important;
+    max-width: none !important;
+    padding: 6px 12px !important;
+    font-size: 12px !important;
+    width: auto !important;
+  }
+
+  .sidebar #loggedUserBox {
+    flex-direction: row !important;
+    gap: 8px;
+    width: auto !important;
+  }
+
+  .sidebar .avatar-circle {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    margin: 0 !important;
+    font-size: 14px !important;
+  }
+
+  .sidebar #loggedUserName,
+  .sidebar:not(:hover) #loggedUserName {
+    max-width: 90px !important;
+    font-size: 13px !important;
+    margin: 0 !important;
+    color: var(--text-main) !important;
+  }
+
+  .sidebar #loggedUserBox .btn {
+    opacity: 1 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 4px 10px !important;
+    min-width: auto !important;
+    font-size: 11px !important;
+  }
+
+  /* 2. Нижнее меню навигации (под большой палец) */
+  .sidebar .side-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    background: var(--bg-card);
+    border-top: 1px solid var(--border-color);
+    flex-direction: row;
+    justify-content: space-around;
+    align-items: center;
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+    gap: 2px;
+    z-index: 1002;
+  }
+
+  .sidebar .nav-item,
+  .sidebar:not(:hover) .nav-item {
+    flex: 1;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: center !important;
+    padding: 4px 2px !important;
+    gap: 2px !important;
+    border-radius: 10px;
+    height: 50px;
+  }
+
+  .sidebar .nav-item span:first-of-type,
+  .sidebar:not(:hover) .nav-item span:first-of-type {
+    opacity: 1 !important;
+    max-width: 68px !important;
+    max-height: 16px !important;
+    font-size: 9.5px !important;
+    line-height: 1.1;
+    text-align: center;
+    text-overflow: ellipsis;
+  }
+
+  .sidebar .nav-item span:nth-of-type(2) {
+    position: absolute;
+    top: 2px;
+    right: 14%;
+    font-size: 9px;
+    padding: 1px 4px;
+  }
+
+  /* 3. Плашки Группы / Клубы / Гильдии под шапкой */
+  .right-panel:not(.is-open) {
+    top: 54px;
+    left: 0;
+    right: 0;
+    bottom: auto;
+    width: 100%;
+    height: 64px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    padding: 6px 10px;
+    gap: 10px;
+    border-left: none;
+    border-bottom: 1px solid var(--border-color);
+    overflow: hidden;
+    z-index: 999;
+  }
+
+  .right-panel:not(.is-open) .card {
+    flex: 1;
+    max-width: 110px;
+    height: 50px !important;
+    margin: 0 !important;
+  }
+
+  .right-panel.is-open {
+    top: 62px;
+    left: 10px;
+    right: 10px;
+    bottom: auto;
+    width: auto;
+    max-height: 74vh;
+    border-radius: 16px;
+    border: 1px solid var(--accent);
+    z-index: 1005;
+  }
+
+  /* 4. Карточки, ленты, мессенджер и редактор на узком экране */
+  .card {
+    padding: 14px;
+  }
+
+  .post-creator-footer {
+    flex-direction: column;
+  }
+
+  .post-creator-footer select {
+    max-width: 100%;
+  }
+
+  .shorts-grid {
+    height: calc(100vh - 135px);
+    gap: 14px;
+  }
+
+  .tiktok-slide {
+    min-height: calc(100vh - 145px);
+    padding: 16px;
+    border-radius: 18px;
+  }
+
+  .teaser-big-quote {
+    font-size: 15px;
+    padding: 12px;
+  }
+
+  .messenger-box {
+    grid-template-columns: 1fr;
+    grid-template-rows: 175px 1fr;
+    height: calc(100vh - 195px);
+  }
+
+  .chat-sidebar {
+    border-right: none;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .more-grid,
+  .status-selector-grid,
+  .theme-presets-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .word-sheet {
+    padding: 16px;
+    min-height: 300px;
+  }
+
+  .modal-card {
+    width: 92%;
+    padding: 18px;
+  }
+}
+
 .hidden {
   display: none !important;
 }
