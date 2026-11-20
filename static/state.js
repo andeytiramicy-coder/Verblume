@@ -11,6 +11,13 @@ let appData = {
   activeChat: null
 };
 
+function canAccessStudio() {
+  if (!appData.currentUser) return false;
+  const statuses = appData.currentUser.statuses || '';
+  const allowedTags = ['Автор', 'Книжный блогер', 'Критик', 'Иллюстратор', 'Бета-ридер'];
+  return allowedTags.some(tag => statuses.includes(tag));
+}
+
 function getCurrentUser() {
   if (!appData.currentUser) {
     return { name: 'Гость', role: 'guest', isAuthor: 0, isAdmin: 0 };
@@ -18,7 +25,7 @@ function getCurrentUser() {
   return {
     name: appData.currentUser.username,
     role: appData.currentUser.role,
-    isAuthor: appData.currentUser.role === 'author' || appData.currentUser.role === 'admin' ? 1 : 0,
+    isAuthor: canAccessStudio() ? 1 : 0,
     isAdmin: appData.currentUser.role === 'admin' ? 1 : 0
   };
 }
@@ -31,32 +38,99 @@ function requireAuth() {
   return true;
 }
 
-function updateProfileUI() {
-  const avatarBox = document.getElementById('userAvatar');
-if (appData.currentUser.avatar_file) {
-  avatarBox.innerHTML = `<img src="/static/avatars/${appData.currentUser.avatar_file}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
-} else {
-  avatarBox.textContent = appData.currentUser.username.toUpperCase();
+function toggleNavView(viewName, isVisible) {
+  document.querySelectorAll(`.nav-item[data-view="${viewName}"]`).forEach(btn => {
+    btn.classList.toggle('hidden', !isVisible);
+    btn.style.setProperty('display', isVisible ? 'flex' : 'none', 'important');
+  });
 }
+
+function updateProfileUI() {
+  const isLogged = Boolean(appData.currentUser);
+  toggleNavView('messenger', isLogged);
+  toggleNavView('account', isLogged);
+  toggleNavView('more', isLogged && canAccessStudio());
+  toggleNavView('admin', isLogged && appData.currentUser.role === 'admin');
+
+  const avatarBox = document.getElementById('userAvatar');
   const guestBox = document.getElementById('guestBox');
   const loggedBox = document.getElementById('loggedUserBox');
-  const adminBtn = document.getElementById('adminNavBtn');
 
   if (appData.currentUser) {
-    guestBox.classList.add('hidden');
-    loggedBox.classList.remove('hidden');
-    document.getElementById('loggedUserName').textContent = appData.currentUser.username;
-    document.getElementById('userAvatar').textContent = appData.currentUser.username[0].toUpperCase();
+    guestBox?.classList.add('hidden');
+    loggedBox?.classList.remove('hidden');
 
-    const roleNames = { admin: '🛡️ Создатель (Админ)', author: '👑 Автор', reader: '👤 Читатель' };
-    document.getElementById('loggedUserRole').textContent = roleNames[appData.currentUser.role] || 'Читатель';
+    if (avatarBox) {
+      if (appData.currentUser.avatar_file) {
+        avatarBox.innerHTML = `<img src="/static/avatars/${appData.currentUser.avatar_file}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
+      } else {
+        avatarBox.textContent = appData.currentUser.username[0].toUpperCase();
+      }
+    }
 
-    adminBtn.classList.toggle('hidden', appData.currentUser.role !== 'admin');
+    const nameEl = document.getElementById('loggedUserName');
+    if (nameEl) nameEl.textContent = appData.currentUser.username;
+
+    const userStatuses = appData.currentUser.statuses || '👤 Читатель';
+    const roleEl = document.getElementById('loggedUserRole');
+    if (roleEl) roleEl.textContent = userStatuses.split(',');
+
+    // Заполняем страницу «Мой аккаунт»
+    const accName = document.getElementById('accountDisplayName');
+    if (accName) {
+      accName.textContent = appData.currentUser.username;
+      const emailEl = document.getElementById('accountDisplayEmail');
+      if (emailEl) emailEl.textContent = appData.currentUser.email || '';
+
+      const bioEl = document.getElementById('accountBioInput');
+      if (bioEl) bioEl.value = appData.currentUser.bio || '';
+
+      const bigAv = document.getElementById('accountBigAvatar');
+      if (bigAv && avatarBox) bigAv.innerHTML = avatarBox.innerHTML;
+
+      const badgesBox = document.getElementById('accountActiveBadges');
+      const statusList = userStatuses.split(',').map(s => s.trim()).filter(Boolean);
+      if (badgesBox) {
+        badgesBox.innerHTML = statusList.map(st => `<span class="status-mini-badge">${st}</span>`).join('');
+      }
+
+      document.querySelectorAll('#statusSelectorGrid input[type="checkbox"]').forEach(cb => {
+        cb.checked = statusList.includes(cb.value);
+      });
+    }
   } else {
-    guestBox.classList.remove('hidden');
-    loggedBox.classList.add('hidden');
-    adminBtn.classList.add('hidden');
+    guestBox?.classList.remove('hidden');
+    loggedBox?.classList.add('hidden');
   }
+}
+
+function switchView(viewName) {
+  const isLogged = Boolean(appData.currentUser);
+  if (!isLogged && ['messenger', 'account', 'more', 'admin'].includes(viewName)) {
+    viewName = 'feed';
+  }
+  if (viewName === 'more' && !canAccessStudio()) {
+    viewName = 'feed';
+  }
+  if (viewName === 'admin' && appData.currentUser?.role !== 'admin') {
+    viewName = 'feed';
+  }
+
+  document.body.dataset.view = viewName;
+  document.querySelectorAll('.nav-item').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.view === viewName);
+  });
+  document.querySelectorAll('.view').forEach(sec => {
+    const isTarget = sec.id === `view-${viewName}`;
+    sec.classList.toggle('active', isTarget);
+    sec.style.display = isTarget ? 'block' : 'none';
+  });
+}
+
+function openMyProfile() {
+  if (!requireAuth()) return;
+  switchView('account');
+  updateProfileUI();
 }
 
 async function loadAllData() {
@@ -77,16 +151,6 @@ async function loadAllData() {
   renderRightWidgets();
   renderSavedBooks();
   renderAdminPanel();
-}
-
-function switchView(viewName) {
-  document.body.dataset.view = viewName;
-  document.querySelectorAll('.nav-item').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.view === viewName);
-  });
-  document.querySelectorAll('.view').forEach(sec => {
-    sec.classList.toggle('active', sec.id === `view-${viewName}`);
-  });
 }
 
 async function likeItem(type, id) {

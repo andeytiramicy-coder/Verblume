@@ -103,6 +103,27 @@ def init_db():
             item_id INTEGER NOT NULL
         )
     ''')
+    # === ВСТАВЛЯТЬ СЮДА (с отступом в 4 пробела) ===
+    for col_sql in [
+        "ALTER TABLE users ADD COLUMN statuses TEXT DEFAULT '👤 Читатель'",
+        "ALTER TABLE users ADD COLUMN bio TEXT DEFAULT ''"
+    ]:
+        try:
+            cur.execute(col_sql)
+        except sqlite3.OperationalError:
+            pass
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS chapters (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            book_id INTEGER NOT NULL,
+            chapter_num INTEGER DEFAULT 1,
+            title TEXT NOT NULL,
+            content_html TEXT NOT NULL,
+            chars_count INTEGER DEFAULT 0,
+            created_at TEXT NOT NULL
+        )
+    ''')
+
 
     if cur.execute('SELECT COUNT(*) FROM users').fetchone()[0] == 0:
         cur.executemany('''

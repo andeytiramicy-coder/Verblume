@@ -9,15 +9,24 @@ function renderFeed() {
     p.user_name.toLowerCase().includes(query) ||
     (p.book_title && p.book_title.toLowerCase().includes(query))
   );
-
   filtered.forEach(post => {
+    const authorProfile = (appData.users || []).find(u => u.username === post.user_name);
+    const statusesRaw = authorProfile?.statuses || post.user_role || '👤 Читатель';
+    const statusBadges = statusesRaw.split(',').map(s => `<span class="status-mini-badge">${s.trim()}</span>`).join('');
+    const bioText = authorProfile?.bio ? `<div style="margin-top:6px; color:var(--text-muted);">${authorProfile.bio}</div>` : '';
+
     const el = document.createElement('div');
     el.className = 'card';
     el.innerHTML = `
       <div class="post-header">
-        <div>
+        <div class="user-hover-wrap">
           <strong>${post.user_name}</strong>
-          <span class="role-tag">${post.user_role}</span>
+          ${statusBadges}
+          <div class="user-hover-tooltip">
+            <div style="font-size:11px; color:var(--text-dim); margin-bottom:4px;">Статус аккаунта:</div>
+            <div style="display:flex; flex-wrap:wrap; gap:4px;">${statusBadges}</div>
+            ${bioText}
+          </div>
         </div>
         <div>
           <span class="muted-text">${post.created_at}</span>
@@ -38,6 +47,7 @@ function renderFeed() {
     `;
     list.appendChild(el);
   });
+
 }
 
 function renderPostBookSelect() {

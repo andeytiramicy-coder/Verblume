@@ -100,12 +100,16 @@ def api_auth():
         conn.close()
         return jsonify({'status': 'error', 'reason': f'🚫 Ваш аккаунт забанен! Причина: {reason}'}), 403
 
-    res_user = {'username': user['username'],
-                'email': user['email'],
-                'role': user['role'],
-                'warnings': user['warnings'],
-                'avatar_file': user['avatar_file']
-                }
+    res_user = {
+        'username': user['username'],
+        'email': user['email'],
+        'role': user['role'],
+        'warnings': user['warnings'],
+        'avatar_file': user['avatar_file'],
+        'statuses': user['statuses'] if 'statuses' in user.keys() else '👤 Читатель',
+        'bio': user['bio'] if 'bio' in user.keys() else ''
+    }
+
     conn.close()
     return jsonify({'status': 'ok', 'user': res_user})
 @app.route('/api/change_password', methods=['POST'])
@@ -181,12 +185,22 @@ def api_add_book():
         VALUES ('channel', ?, ?, 1, ?, ?)
     ''', (str(chat_id), author, f"Добро пожаловать в клуб книги «{title}»!", now))
 
-    genre_row = cur.execute('SELECT id FROM genres WHERE name = ?', (genre,)).fetchone()
-    if genre_row:
+    for g_name in [g.strip() for g in genre.split(',') if g.strip()]:
+        genre_row = cur.execute('SELECT id FROM genres WHERE name = ?', (g_name,)).fetchone()
+        if genre_row:
+            cur.execute('''
+                INSERT INTO messages (chat_type, chat_id, sender, is_author, attached_book_id, text, time)
+                VALUES ('genre', ?, 'Система BookTok', 1, ?, ?, ?)
+            ''', (str(genre_row['id']), book_id, f"Новая книга в гильдии ({chars:,} зн.)!".replace(',', ' '), now))
+
+    chapter_title = request.form.get('chapter_title', 'Глава 1').strip() or 'Глава 1'
+    chapter_html = request.form.get('chapter_html', '').strip()
+    if chapter_html:
+        now_full = datetime.now().strftime('%d.%m.%Y %H:%M')
         cur.execute('''
-            INSERT INTO messages (chat_type, chat_id, sender, is_author, attached_book_id, text, time)
-            VALUES ('genre', ?, 'Система BookTok', 1, ?, ?, ?)
-        ''', (str(genre_row['id']), book_id, f"Новая книга в гильдии ({chars:,} зн.)!".replace(',', ' '), now))
+            INSERT INTO chapters (book_id, chapter_num, title, content_html, chars_count, created_at)
+            VALUES (?, 1, ?, ?, ?, ?)
+        ''', (book_id, chapter_title, chapter_html, chars, now_full))
 
     conn.commit()
     conn.close()
@@ -341,7 +355,72 @@ def api_unread_info():
     conn.close()
 
     return jsonify({'unread': unread_row['cnt'], 'max_id': max_id})
+@app.route('/api/books/<int:book_id>/chapters', methods=['GET', 'POST'])
+def api_book_chapters(book_id):
+    conn = get_db()
+    if request.method == 'GET':
+        chapters = [dict(row) for row in conn.execute(
+            'SELECT * FROM chapters WHERE book_id = ? ORDER BY chapter_num ASC, id ASC', (book_id,)
+        ).fetchall()]
+        conn.close()
+        return jsonify({'chapters': chapters})
 
+    data = request.json
+    title = data.get('title', '').strip() or 'Новая глава'
+    content_html = data.get('content_html', '').strip()
+    chars_count = int(data.get('chars_count', 0))
+
+    last = conn.execute('SELECT MAX(chapter_num) as max_num FROM chapters WHERE book_id = ?', (book_id,)).fetchone()
+    next_num = (last['max_num'] or 0) + 1
+    now_full = datetime.now().strftime('%d.%m.%Y %H:%M')
+
+    conn.execute('''
+        INSERT INTO chapters (book_id, chapter_num, title, content_html, chars_count, created_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+    ''', (book_id, next_num, title, content_html, chars_count, now_full))
+
+    # Увеличиваем общий объём знаков у книги
+    conn.execute('UPDATE books SET chars_count = chars_count + ? WHERE id = ?', (chars_count, book_id))
+    conn.commit()
+    conn.close()
+    return jsonify({'status': 'ok', 'chapter_num': next_num})
+
+@app.route('/sw.js')
+def service_worker():
+    return app.send_static_file('sw.js')
+
+@app.route('/manifest.json')
+def manifest_file():
+    return app.send_static_file('manifest.json')
+@app.route('/api/update_statuses', methods=['POST'])
+def api_update_statuses():
+    data = request.json or {}
+    username = data.get('username', '').strip()
+    statuses = data.get('statuses', '👤 Читатель').strip()
+    bio = data.get('bio', '').strip()
+
+    conn = get_db()
+    user = conn.execute('SELECT * FROM users WHERE username = ?', (username,)).fetchone()
+    if not user:
+        conn.close()
+        return jsonify({'status': 'error', 'reason': 'Пользователь не найден'}), 404
+
+    conn.execute('UPDATE users SET statuses = ?, bio = ? WHERE id = ?', (statuses, bio, user['id']))
+    conn.commit()
+
+    updated = conn.execute('SELECT * FROM users WHERE id = ?', (user['id'],)).fetchone()
+    res_user = {
+        'username': updated['username'],
+        'email': updated['email'],
+        'role': updated['role'],
+        'warnings': updated['warnings'],
+        'avatar_file': updated['avatar_file'],
+        'statuses': updated['statuses'],
+        'bio': updated['bio']
+    }
+    conn.close()
+    return jsonify({'status': 'ok', 'user': res_user})
 
 if __name__ == '__main__':
+    init_db()
     app.run(host='0.0.0.0', port=5000)

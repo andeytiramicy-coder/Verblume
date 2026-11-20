@@ -53,12 +53,12 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.addEventListener('click', () => switchView(btn.dataset.view));
   });
 
-  document.getElementById('globalSearchInput').addEventListener('input', renderFeed);
-  document.getElementById('closeBannerBtn').addEventListener('click', () => {
-    document.getElementById('onboardingBanner').classList.add('hidden');
+  document.getElementById('globalSearchInput')?.addEventListener('input', renderFeed);
+  document.getElementById('closeBannerBtn')?.addEventListener('click', () => {
+    document.getElementById('onboardingBanner')?.classList.add('hidden');
   });
 
-  document.getElementById('genreSizeFilter').addEventListener('change', loadMessages);
+  document.getElementById('genreSizeFilter')?.addEventListener('change', loadMessages);
 
   document.querySelectorAll('.chat-tab').forEach(tab => {
     tab.addEventListener('click', () => {
@@ -138,17 +138,42 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!text || !appData.activeChat) return;
 
     const user = getCurrentUser();
-    const res = await fetch('/api/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_type: appData.activeChat.type,
-        chat_id: appData.activeChat.id,
-        sender: user.name,
-        is_author: user.isAuthor,
-        text
-      })
-    });
+        const msgPayload = {
+      chat_type: appData.activeChat.type,
+      chat_id: appData.activeChat.id,
+      sender: user.name,
+      is_author: user.isAuthor,
+      text
+    };
+
+    try {
+      const res = await fetch('/api/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(msgPayload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.reason);
+        return;
+      }
+      input.value = '';
+      await loadMessages();
+    } catch (err) {
+      // Если интернета или сервера нет — сохраняем сообщение в офлайн-очередь
+      const outbox = JSON.parse(localStorage.getItem('verblume_offline_outbox') || '[]');
+      outbox.push(msgPayload);
+      localStorage.setItem('verblume_offline_outbox', JSON.stringify(outbox));
+
+      const list = document.getElementById('messagesList');
+      const bubble = document.createElement('div');
+      bubble.className = 'msg-bubble own';
+      bubble.innerHTML = `<div class="msg-meta"><span><strong>${user.name}</strong></span><span>🕒 В очереди (офлайн)</span></div><div>${text}</div>`;
+      list.appendChild(bubble);
+      list.scrollTop = list.scrollHeight;
+      input.value = '';
+    }
+
 
     const data = await res.json();
     if (!res.ok) {
@@ -160,20 +185,63 @@ document.addEventListener('DOMContentLoaded', () => {
     await loadMessages();
   });
 
-  // Публикация новой книги / видео-шортса
+    // Публикация новой книги или новой главы из Студии
   document.getElementById('newBookForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!requireAuth()) return;
 
     const user = getCurrentUser();
+    const editor = document.getElementById('bookWordEditor');
+    const chapterHtml = editor.innerHTML.trim();
+    const charsCount = Number(document.getElementById('bookChars').value) || 0;
+    const chapterTitle = document.getElementById('chapterTitleInput').value.trim() || 'Глава 1';
+
+    if (studioMode === 'chapter') {
+      const bookId = document.getElementById('studioExistingBookSelect').value;
+      if (!bookId) {
+        alert('У вас пока нет опубликованных книг для добавления главы.');
+        return;
+      }
+      if (!chapterHtml || charsCount === 0) {
+        alert('Напишите текст главы в редакторе справа!');
+        return;
+      }
+
+      const res = await fetch(`/api/books/${bookId}/chapters`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: chapterTitle,
+          content_html: chapterHtml,
+          chars_count: charsCount
+        })
+      });
+      if (res.ok) {
+        localStorage.removeItem('verblume_editor_draft');
+        editor.innerHTML = '';
+        updateEditorStats();
+        await loadAllData();
+        alert('✅ Новая глава успешно добавлена в книгу!');
+      }
+      return;
+    }
+    const finalGenres = document.getElementById('bookGenre').value.trim();
+    if (!finalGenres) {
+      alert('Выберите хотя бы один жанр или поджанр для книги!');
+      return;
+    }
+
+    // Режим создания новой книги
     const formData = new FormData();
     formData.append('title', document.getElementById('bookTitle').value);
     formData.append('author', user.name);
     formData.append('genre', document.getElementById('bookGenre').value);
-    formData.append('chars_count', document.getElementById('bookChars').value);
+    formData.append('chars_count', charsCount > 0 ? charsCount : 1000);
     formData.append('color', document.getElementById('bookColor').value);
     formData.append('description', document.getElementById('bookDesc').value);
     formData.append('teaser', document.getElementById('bookTeaser').value);
+    formData.append('chapter_title', chapterTitle);
+    formData.append('chapter_html', chapterHtml);
 
     const videoInput = document.getElementById('bookVideo');
     if (videoInput.files.length > 0) {
@@ -192,11 +260,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     e.target.reset();
+    localStorage.removeItem('verblume_editor_draft');
+    editor.innerHTML = '';
+    updateEditorStats();
     await loadAllData();
     switchView('shorts');
   });
+
     // Смена пароля в настройках
-  document.getElementById('changePasswordForm').addEventListener('submit', async (e) => {
+  document.getElementById('changePasswordForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!requireAuth()) return;
 
@@ -220,7 +292,7 @@ document.addEventListener('DOMContentLoaded', () => {
     alert('✅ Пароль успешно изменён!');
     e.target.reset();
   });
-document.getElementById('updateProfileForm').addEventListener('submit', async (e) => {
+document.getElementById('updateProfileForm')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!requireAuth()) return;
 
@@ -287,3 +359,511 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 });
+function setAppTheme(themeName) {
+  if (themeName === 'default') {
+    document.documentElement.removeAttribute('data-theme');
+  } else {
+    document.documentElement.setAttribute('data-theme', themeName);
+  }
+  localStorage.setItem('verblume_theme', themeName);
+
+  // Подсвечиваем выбранную карточку пресета в настройках
+  document.querySelectorAll('.theme-preset-card').forEach(card => {
+    card.classList.toggle('active', card.dataset.themeBtn === themeName);
+  });
+}
+
+// Автоматически применяем сохранённую тему при запуске страницы
+(function initSavedTheme() {
+  const saved = localStorage.getItem('verblume_theme') || 'default';
+  setAppTheme(saved);
+})();
+// === ЛОГИКА WORD-РЕДАКТОРА В СТУДИИ ===
+let studioMode = 'new';
+
+function switchStudioMode(mode) {
+  studioMode = mode;
+  document.getElementById('studioModeNewBtn').classList.toggle('active', mode === 'new');
+  document.getElementById('studioModeChapterBtn').classList.toggle('active', mode === 'chapter');
+  document.getElementById('newBookFields').classList.toggle('hidden', mode === 'chapter');
+  document.getElementById('existingBookSelectWrap').classList.toggle('hidden', mode === 'new');
+
+  // Убираем required со скрытых полей новой книги, чтобы форма отправлялась
+  ['bookTitle', 'bookDesc', 'bookTeaser'].forEach(id => {
+    document.getElementById(id).required = (mode === 'new');
+  });
+
+  document.getElementById('studioSubmitBtn').textContent =
+    mode === 'new' ? '🚀 Опубликовать книгу' : '📄 Сохранить главу в книгу';
+
+  if (mode === 'chapter') {
+    const select = document.getElementById('studioExistingBookSelect');
+    const user = getCurrentUser();
+    const myBooks = appData.books.filter(b => b.author === user.name || user.isAdmin);
+    select.innerHTML = myBooks.map(b => `<option value="${b.id}">${b.title}</option>`).join('');
+  }
+}
+
+function execEditorCmd(command, value = null) {
+  const editor = document.getElementById('bookWordEditor');
+  editor.focus();
+  document.execCommand(command, false, value);
+  updateEditorStats();
+}
+
+function insertSceneBreak() {
+  execEditorCmd('insertHTML', '<p style="text-align: center; margin: 16px 0;">* * *</p><p><br></p>');
+}
+
+function toggleAiHelperBox() {
+  document.getElementById('aiHelperPanel').classList.toggle('hidden');
+}
+
+function clearEditorDraft() {
+  if (!confirm('Очистить весь текст в редакторе?')) return;
+  document.getElementById('bookWordEditor').innerHTML = '';
+  localStorage.removeItem('verblume_editor_draft');
+  updateEditorStats();
+}
+
+function updateEditorStats() {
+  const editor = document.getElementById('bookWordEditor');
+  if (!editor) return;
+  const plainText = editor.innerText.trim();
+  const chars = plainText.length;
+  const words = plainText ? plainText.split(/\s+/).length : 0;
+
+  document.getElementById('editorCharCount').textContent = chars.toLocaleString('ru-RU');
+  document.getElementById('editorWordCount').textContent = words.toLocaleString('ru-RU');
+  document.getElementById('bookChars').value = chars;
+
+  localStorage.setItem('verblume_editor_draft', editor.innerHTML);
+  const status = document.getElementById('draftSaveStatus');
+  if (status) status.textContent = 'Черновик сохранён ✓';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const editor = document.getElementById('bookWordEditor');
+  if (editor) {
+    const savedDraft = localStorage.getItem('verblume_editor_draft');
+    if (savedDraft) {
+      editor.innerHTML = savedDraft;
+    }
+    updateEditorStats();
+    editor.addEventListener('input', updateEditorStats);
+  }
+});
+// === ИЕРАРХИЯ ЖАНРОВ И БЫСТРЫЙ ПОИСК ===
+const GENRE_TREE = {
+  'Фэнтези': [
+    'Эпическое фэнтези', 'Тёмное фэнтези', 'Городское фэнтези', 'Славянское фэнтези',
+    'Скандинавское фэнтези', 'Восточное фэнтези', 'Кельтское фэнтези', 'Магическая академия',
+    'Бояръ-аниме', 'Уся и Сянься (Культивация)', 'Бытовое фэнтези', 'Некромантия',
+    'Драконы и всадники', 'Вампиры и оборотни', 'Ведьмы и ковены', 'Героическое фэнтези',
+    'Юмористическое фэнтези', 'Сказочное фэнтези', 'Технофэнтези', 'Мифологическое фэнтези'
+  ],
+  'Фантастика и ЛитРПГ': [
+    'ЛитРПГ', 'РеалРПГ', 'Киберпанк', 'Космическая фантастика', 'Космоопера',
+    'Твёрдая научная фантастика', 'Хронофантастика', 'Попаданцы в магические миры',
+    'Попаданцы во времени', 'Альтернативная история', 'Стимпанк', 'Дизельпанк',
+    'Биопанк', 'Соларпанк', 'Меха и гигантские роботы', 'Виртуальная реальность',
+    'Антиутопия', 'Утопия', 'ИИ и нейросети', 'Первый контакт'
+  ],
+  'Постапокалипсис и Выживание': [
+    'Классический постапокалипсис', 'Зомби-апокалипсис', 'S.T.A.L.K.E.R. / Зона',
+    'Ядерная зима', 'Экологическая катастрофа', 'Выживание в дикой природе',
+    'Робинзонада', 'Королевская битва', 'Бункеры и убежища', 'Мир после пандемии'
+  ],
+  'Триллер и Хоррор': [
+    'Психологический триллер', 'Хоррор / Ужасы', 'Мистика', 'Лавкрафтовский ужас',
+    'Слэшер', 'Готика', 'Паранормальное', 'Медицинский триллер',
+    'Технотриллер', 'Шпионский триллер', 'Оккультизм и секты'
+  ],
+  'Детектив и Криминал': [
+    'Классический детектив', 'Нуар', 'Криминальный роман', 'Полицейский детектив',
+    'Исторический детектив', 'Фэнтези-детектив', 'Уютный детектив',
+    'Судебная драма', 'Ограбления и аферы', 'Мафия и синдикаты'
+  ],
+  'Романтика и Отношения': [
+    'Современный любовный роман', 'Романтическое фэнтези (Ромфант)', 'От ненависти до любви',
+    'Служебный роман', 'Дарк-романс', 'Исторический любовный роман',
+    'Курортный роман', 'Второй шанс', 'Фейковые отношения', 'Спортивная романтика'
+  ],
+  'Молодёжная проза (YA)': [
+    'Young Adult (YA)', 'Школьная / Студенческая драма', 'Дарк Академия',
+    'Светлая Академия', 'Подростковый триллер', 'Первая любовь и взросление',
+    'Неформалы и уличная культура'
+  ],
+  'Проза и Драма': [
+    'Психологическая драма', 'Социальная драма', 'Семейная сага', 'Исторический роман',
+    'Военная проза', 'Производственный роман', 'Магический реализм',
+    'Философская проза', 'Сатира и чёрный юмор', 'Повседневность (Slice of Life)'
+  ],
+  'Приключения и Экшн': [
+    'Приключения и экспедиции', 'Морские приключения и пираты', 'Вестерн',
+    'Роуд-муви', 'Боевик и спецслужбы', 'Охота за сокровищами', 'Исторические приключения'
+  ],
+  'Комиксы и Манга': [
+    'Комиксы и Графические романы', 'Манга (японский стиль)', 'Манхва (корейский стиль)',
+    'Маньхуа (китайский стиль)', 'Вебтун (вертикальный формат)', 'Исекай-комикс'
+  ],
+  'Малая проза и Нон-фикшн': [
+    'Сборник рассказов', 'Поэзия и стихи', 'Фанфикшн', 'Биографии и мемуары',
+    'Психология и саморазвитие', 'Научпоп и история', 'Сценарии и пьесы'
+  ]
+};
+
+let selectedMainGenres = new Set();
+let selectedSubgenres = new Set();
+let expandedMainGenres = new Set();
+
+function openGenreDropdown() {
+  const dropdown = document.getElementById('genreAccordionDropdown');
+  const input = document.getElementById('inlineGenreSearch');
+  if (!dropdown) return;
+  dropdown.classList.remove('hidden');
+  renderGenreAccordion(input ? input.value : '');
+}
+
+function toggleMainGenreExpand(mainGenre, event) {
+  event.stopPropagation();
+  if (expandedMainGenres.has(mainGenre)) {
+    expandedMainGenres.delete(mainGenre);
+  } else {
+    expandedMainGenres.add(mainGenre);
+  }
+  const input = document.getElementById('inlineGenreSearch');
+  renderGenreAccordion(input ? input.value : '');
+}
+
+function toggleMainGenreSelect(mainGenre, event) {
+  event.stopPropagation();
+  if (selectedMainGenres.has(mainGenre)) {
+    selectedMainGenres.delete(mainGenre);
+    (GENRE_TREE[mainGenre] || []).forEach(s => selectedSubgenres.delete(s));
+  } else {
+    selectedMainGenres.add(mainGenre);
+    expandedMainGenres.add(mainGenre);
+  }
+  renderSelectedGenres();
+  const input = document.getElementById('inlineGenreSearch');
+  renderGenreAccordion(input ? input.value : '');
+}
+
+function toggleSubgenreSelect(mainGenre, subGenre, event) {
+  event.stopPropagation();
+  if (selectedSubgenres.has(subGenre)) {
+    selectedSubgenres.delete(subGenre);
+  } else {
+    selectedSubgenres.add(subGenre);
+    selectedMainGenres.add(mainGenre);
+  }
+  renderSelectedGenres();
+  const input = document.getElementById('inlineGenreSearch');
+  renderGenreAccordion(input ? input.value : '');
+}
+
+function filterGenreAccordion(query) {
+  openGenreDropdown();
+  renderGenreAccordion(query);
+}
+
+function renderGenreAccordion(filterQuery = '') {
+  const dropdown = document.getElementById('genreAccordionDropdown');
+  if (!dropdown) return;
+
+  const q = filterQuery.trim().toLowerCase();
+  let html = '';
+
+  for (const [mainGenre, subList] of Object.entries(GENRE_TREE)) {
+    const mainMatches = mainGenre.toLowerCase().includes(q);
+    const matchingSubs = q ? subList.filter(s => s.toLowerCase().includes(q)) : subList;
+
+    if (q && !mainMatches && matchingSubs.length === 0) continue;
+
+    const isExpanded = q ? true : expandedMainGenres.has(mainGenre);
+    const isMainSelected = selectedMainGenres.has(mainGenre);
+
+    html += `
+      <div class="acc-main-row" onclick="toggleMainGenreExpand('${mainGenre}', event)">
+        <div class="acc-main-left">
+          <input type="checkbox" ${isMainSelected ? 'checked' : ''} onclick="toggleMainGenreSelect('${mainGenre}', event)" style="width: auto; cursor: pointer;">
+          <span>${mainGenre}</span>
+        </div>
+        <button type="button" class="acc-expand-btn">${isExpanded ? '▲ Свернуть' : `▼ Поджанры (${subList.length})`}</button>
+      </div>
+    `;
+
+    if (isExpanded) {
+      const subsToShow = mainMatches ? subList : matchingSubs;
+      html += `
+        <div class="acc-sub-list">
+          ${subsToShow.map(sub => `
+            <span class="acc-sub-pill ${selectedSubgenres.has(sub) ? 'selected' : ''}"
+                  onclick="toggleSubgenreSelect('${mainGenre}', '${sub}', event)">
+              ${sub}
+            </span>
+          `).join('')}
+        </div>
+      `;
+    }
+  }
+
+  dropdown.innerHTML = html || `<div style="padding: 12px; color: var(--text-muted); font-size: 13px;">Ничего не найдено</div>`;
+}
+
+function renderSelectedGenres() {
+  const inlineBox = document.getElementById('selectedGenresInline');
+  const hiddenMain = document.getElementById('bookGenre');
+  const hiddenSub = document.getElementById('bookSubgenre');
+  const searchInput = document.getElementById('inlineGenreSearch');
+  if (!inlineBox) return;
+
+  const mains = Array.from(selectedMainGenres);
+  const subs = Array.from(selectedSubgenres);
+
+  hiddenMain.value = mains.join(', ');
+  hiddenSub.value = subs.join(', ');
+
+  searchInput.placeholder = (mains.length === 0 && subs.length === 0)
+    ? 'Жанры и поджанры (нажмите для выбора)...'
+    : 'Добавить ещё...';
+
+  const mainChips = mains.map(m => `
+    <span class="genre-chip">${m} <button type="button" onclick="toggleMainGenreSelect('${m}', event)">×</button></span>
+  `).join('');
+
+  const subChips = subs.map(s => `
+    <span class="genre-chip sub">${s} <button type="button" onclick="removeSingleSubgenre('${s}', event)">×</button></span>
+  `).join('');
+
+  inlineBox.innerHTML = mainChips + subChips;
+}
+
+function removeSingleSubgenre(subGenre, event) {
+  event.stopPropagation();
+  selectedSubgenres.delete(subGenre);
+  renderSelectedGenres();
+  const input = document.getElementById('inlineGenreSearch');
+  renderGenreAccordion(input ? input.value : '');
+}
+
+document.addEventListener('click', (e) => {
+  const wrapper = document.getElementById('genreMultiselectWrapper');
+  const dropdown = document.getElementById('genreAccordionDropdown');
+  if (wrapper && dropdown && !wrapper.contains(e.target)) {
+    dropdown.classList.add('hidden');
+  }
+});
+
+// === РЕГИСТРАЦИЯ PWA (ОФЛАЙН-РЕЖИМ) И СИНХРОНИЗАЦИЯ ===
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js')
+      .then(() => console.log('✅ Verblume PWA готов к работе без интернета'))
+      .catch((err) => console.error('Ошибка регистрации SW:', err));
+  });
+}
+
+window.addEventListener('offline', () => {
+  showNetworkBanner('📡 Нет подключения к сети. Вы в офлайн-режиме (доступны кэш и черновики).', '#b45309');
+});
+
+window.addEventListener('online', async () => {
+  showNetworkBanner('🌐 Соединение восстановлено! Синхронизируем данные...', '#15803d');
+  await syncOfflineOutbox();
+  await loadAllData();
+  if (appData.activeChat) await loadMessages();
+});
+
+function showNetworkBanner(text, bgColor) {
+  let banner = document.getElementById('networkStatusToast');
+  if (!banner) {
+    banner = document.createElement('div');
+    banner.id = 'networkStatusToast';
+    banner.style.cssText = 'position:fixed;bottom:16px;right:16px;padding:10px 16px;border-radius:10px;color:#fff;font-size:13px;font-weight:600;z-index:9999;box-shadow:0 8px 20px rgba(0,0,0,0.4);transition:0.3s;';
+    document.body.appendChild(banner);
+  }
+  banner.style.background = bgColor;
+  banner.textContent = text;
+  banner.style.display = 'block';
+  setTimeout(() => { banner.style.display = 'none'; }, 4500);
+}
+
+async function syncOfflineOutbox() {
+  const queue = JSON.parse(localStorage.getItem('verblume_offline_outbox') || '[]');
+  if (queue.length === 0) return;
+
+  const remaining = [];
+  for (const msg of queue) {
+    try {
+      const res = await fetch('/api/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(msg)
+      });
+      if (!res.ok) remaining.push(msg);
+    } catch {
+      remaining.push(msg);
+    }
+  }
+  localStorage.setItem('verblume_offline_outbox', JSON.stringify(remaining));
+}
+// === ЕДИНАЯ СТРОКА МУЛЬТИВЫБОРА СТИЛЯ НАПИСАНИЯ ===
+const WRITING_STYLES_GROUPS = {
+  'Подача и энергетика': [
+    '📖 Традиционный',
+    '🔥 Агрессивный / Жёсткий',
+    '⚡ Динамичный / Экшн',
+    '🗣️ Свободный / Разговорный',
+    '▫️ Минимализм'
+  ],
+  'Атмосфера и настроение': [
+    '🖤 Мрачный / Дарк',
+    '🧠 Психологический / Напряжённый',
+    '😏 Ироничный / Сарказм',
+    '🌸 Лирический / Романтичный',
+    '✨ Сказочный / Притчевый'
+  ],
+  'Форма и глубина': [
+    '🎬 Кинематографичный',
+    '🌌 Философский / Глубокий',
+    '🌀 Поток сознания / Авангард',
+    '📜 Документальный / Хроника'
+  ]
+};
+
+let selectedWritingStyles = new Set();
+
+function openStyleDropdown() {
+  const dropdown = document.getElementById('styleAccordionDropdown');
+  const input = document.getElementById('inlineStyleSearch');
+  if (!dropdown) return;
+  dropdown.classList.remove('hidden');
+  renderStyleDropdown(input ? input.value : '');
+}
+
+function filterStyleDropdown(query) {
+  openStyleDropdown();
+  renderStyleDropdown(query);
+}
+
+function toggleWritingStyle(styleName, event) {
+  event.stopPropagation();
+  if (selectedWritingStyles.has(styleName)) {
+    selectedWritingStyles.delete(styleName);
+  } else {
+    selectedWritingStyles.add(styleName);
+  }
+  renderSelectedStyles();
+  const input = document.getElementById('inlineStyleSearch');
+  renderStyleDropdown(input ? input.value : '');
+}
+
+function renderStyleDropdown(filterQuery = '') {
+  const dropdown = document.getElementById('styleAccordionDropdown');
+  if (!dropdown) return;
+
+  const q = filterQuery.trim().toLowerCase();
+  let html = '';
+
+  for (const [groupName, stylesList] of Object.entries(WRITING_STYLES_GROUPS)) {
+    const filtered = q ? stylesList.filter(s => s.toLowerCase().includes(q)) : stylesList;
+    if (filtered.length === 0) continue;
+
+    html += `
+      <div class="acc-main-row" style="cursor: default; background: var(--bg-hover);">
+        <span style="font-size: 11px; text-transform: uppercase; color: var(--text-muted);">${groupName}</span>
+      </div>
+      <div class="acc-sub-list" style="padding-left: 12px;">
+        ${filtered.map(st => `
+          <span class="acc-sub-pill ${selectedWritingStyles.has(st) ? 'selected' : ''}"
+                onclick="toggleWritingStyle('${st}', event)">
+            ${st}
+          </span>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  dropdown.innerHTML = html || `<div style="padding: 12px; color: var(--text-muted); font-size: 13px;">Стиль не найден</div>`;
+}
+
+function renderSelectedStyles() {
+  const inlineBox = document.getElementById('selectedStylesInline');
+  const hiddenInput = document.getElementById('bookStyle');
+  const searchInput = document.getElementById('inlineStyleSearch');
+  if (!inlineBox) return;
+
+  const arr = Array.from(selectedWritingStyles);
+  hiddenInput.value = arr.length > 0 ? arr.join(', ') : '📖 Традиционный';
+
+  searchInput.placeholder = arr.length === 0
+    ? 'Стиль написания (нажмите, чтобы выбрать)...'
+    : 'Добавить стиль...';
+
+  inlineBox.innerHTML = arr.map(st => `
+    <span class="genre-chip">${st} <button type="button" onclick="toggleWritingStyle('${st}', event)">×</button></span>
+  `).join('');
+}
+
+document.addEventListener('click', (e) => {
+  const wrapper = document.getElementById('styleMultiselectWrapper');
+  const dropdown = document.getElementById('styleAccordionDropdown');
+  if (wrapper && dropdown && !wrapper.contains(e.target)) {
+    dropdown.classList.add('hidden');
+  }
+});
+async function saveAccountStatuses() {
+  if (!requireAuth()) return;
+  const user = getCurrentUser();
+
+  const checked = Array.from(document.querySelectorAll('#statusSelectorGrid input[type="checkbox"]:checked'))
+    .map(cb => cb.value);
+
+  const statusesStr = checked.length > 0 ? checked.join(', ') : '👤 Читатель';
+  const bioStr = document.getElementById('accountBioInput').value.trim();
+
+  const res = await fetch('/api/update_statuses', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: user.name, statuses: statusesStr, bio: bioStr })
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    alert(data.reason);
+    return;
+  }
+
+  appData.currentUser = data.user;
+  localStorage.setItem('booktok_user', JSON.stringify(data.user));
+  await loadAllData();
+  alert('✅ Статусы аккаунта и описание сохранены!');
+}
+async function saveAccountStatuses() {
+  if (!requireAuth()) return;
+  const user = getCurrentUser();
+  const checked = Array.from(document.querySelectorAll('#statusSelectorGrid input[type="checkbox"]:checked'))
+    .map(cb => cb.value);
+
+  const statusesStr = checked.length > 0 ? checked.join(', ') : '👤 Читатель';
+  const bioStr = document.getElementById('accountBioInput')?.value.trim() || '';
+
+  const res = await fetch('/api/update_statuses', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: user.name, statuses: statusesStr, bio: bioStr })
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    alert(data.reason || 'Ошибка сохранения');
+    return;
+  }
+
+  appData.currentUser = data.user;
+  localStorage.setItem('booktok_user', JSON.stringify(data.user));
+  updateProfileUI();
+  alert('✅ Статусы аккаунта и описание сохранены!');
+}

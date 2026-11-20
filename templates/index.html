@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#e67700">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Verblume — Книжная соцсеть и мессенджер</title>
@@ -10,32 +12,31 @@
 <body>
 
   <div class="app-layout">
-    <!-- 1. ЛЕВОЕ МЕНЮ -->
+       <!-- 1. ЛЕВОЕ МЕНЮ -->
     <aside class="sidebar">
       <div class="brand">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.2">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
           <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
         </svg>
         <span>Verblume</span>
       </div>
- <!-- Блок профиля / Входа внизу -->
+
+      <!-- Блок профиля / Входа -->
       <div class="user-switcher" id="userProfileBox">
         <div id="guestBox">
           <div class="user-label">Режим предпросмотра (Гость)</div>
           <button class="btn primary" style="width: 100%;" onclick="openAuthModal()">Войти / Регистрация</button>
         </div>
-        <div id="loggedUserBox" class="hidden">
+        <div id="loggedUserBox" class="hidden" onclick="openMyProfile()" style="cursor: pointer; width: 100%;" title="Открыть мой профиль и статусы">
           <div class="avatar-circle" id="userAvatar">?</div>
           <div class="user-label" id="loggedUserRole">Читатель</div>
           <strong id="loggedUserName" style="display: block; margin-bottom: 8px; font-size: 14px;"></strong>
-          <button class="btn secondary" style="width: 100%;" onclick="logoutUser()">Выйти</button>
+          <button class="btn secondary" style="width: 100%;" onclick="event.stopPropagation(); logoutUser()">Выйти</button>
         </div>
       </div>
 
-
       <nav class="side-nav">
-
         <button class="nav-item active" data-view="feed">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
@@ -51,7 +52,7 @@
           <span>Книжные шортсы</span>
         </button>
 
-        <button class="nav-item" data-view="messenger">
+              <button class="nav-item hidden" id="messengerNavBtn" data-view="messenger" style="display: none;">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
           </svg>
@@ -59,20 +60,29 @@
           <span class="badge hidden" id="unreadBadge">0</span>
         </button>
 
-        <button class="nav-item" data-view="more">
+        <button class="nav-item hidden" id="studioNavBtn" data-view="more" style="display: none;">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="1"></circle>
             <circle cx="19" cy="12" r="1"></circle>
             <circle cx="5" cy="12" r="1"></circle>
           </svg>
-          <span>Ещё и Студия</span>
+          <span>Студия</span>
         </button>
+
+        <button class="nav-item hidden" id="accountNavBtn" data-view="account" onclick="openMyProfile()" style="display: none;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <span>Мой аккаунт</span>
+        </button>
+
         <button class="nav-item" data-view="settings">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="3"></circle>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
-            <span>Настройки</span>
+          <span>Настройки</span>
         </button>
 
         <!-- Секретная вкладка только для Администратора (Создателя) -->
@@ -82,33 +92,161 @@
           </svg>
           <span style="color: #f87171;">Админ-панель</span>
         </button>
-
       </nav>
     </aside>
+
 
     <!-- 2. ЦЕНТРАЛЬНАЯ ОБЛАСТЬ -->
     <main class="main-area">
       <section id="view-settings" class="view">
-         <div class="card" id="passwordSettingsCard">
-            <h3>🔐 Настройки безопасности</h3>
-            <p class="muted-text">Смена пароля от текущего аккаунта:</p>
-            <form id="changePasswordForm" class="stack-form-sit">
-              <input type="password" id="oldPassInput" placeholder="Текущий пароль" required>
-              <input type="password" id="newPassInput" placeholder="Новый надёжный пароль" required>
-              <button type="submit" class="btn secondary">Обновить пароль</button>
+                <div class="card">
+          <h3>🎨 Оформление и темы для чтения</h3>
+          <p class="muted-text">Выберите комфортную палитру для глаз — выбор сохранится автоматически:</p>
+          <div class="theme-presets-grid">
+            <button type="button" class="theme-preset-card" data-theme-btn="default" onclick="setAppTheme('default')">
+              <span class="theme-swatch" style="background: linear-gradient(135deg, #161413 50%, #d97706 50%);"></span>
+              <div>
+                <strong>Ночной чернильный</strong>
+                <div class="muted-text" style="font-size: 11px;">Уголь и тёплый янтарь</div>
+              </div>
+            </button>
+
+            <button type="button" class="theme-preset-card" data-theme-btn="parchment" onclick="setAppTheme('parchment')">
+              <span class="theme-swatch" style="background: linear-gradient(135deg, #f4ecd8 50%, #b45309 50%);"></span>
+              <div>
+                <strong>Тёплый пергамент</strong>
+                <div class="muted-text" style="font-size: 11px;">Бумага Kindle и терракота</div>
+              </div>
+            </button>
+
+            <button type="button" class="theme-preset-card" data-theme-btn="sage" onclick="setAppTheme('sage')">
+              <span class="theme-swatch" style="background: linear-gradient(135deg, #e8ede9 50%, #2f6f4e 50%);"></span>
+              <div>
+                <strong>Шалфей и бумага</strong>
+                <div class="muted-text" style="font-size: 11px;">Мягкий природный зелёный</div>
+              </div>
+            </button>
+
+            <button type="button" class="theme-preset-card" data-theme-btn="academia" onclick="setAppTheme('academia')">
+              <span class="theme-swatch" style="background: linear-gradient(135deg, #0f1714 50%, #10b981 50%);"></span>
+              <div>
+                <strong>Dark Academia</strong>
+                <div class="muted-text" style="font-size: 11px;">Хвойный и изумруд</div>
+              </div>
+            </button>
+
+            <button type="button" class="theme-preset-card" data-theme-btn="wagtail" onclick="setAppTheme('wagtail')">
+              <span class="theme-swatch" style="background: linear-gradient(135deg, #f4f5f6 50%, #181a1d 50%);"></span>
+              <div>
+                <strong>Белая трясогузка</strong>
+                <div class="muted-text" style="font-size: 11px;">Чистый чёрно-белый контраст</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+       </section>
+      <!-- ЭКРАН ПРОФИЛЯ ПОЛЬЗОВАТЕЛЯ -->
+      <section id="view-account" class="view">
+        <div class="card account-hero-card">
+          <div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap;">
+            <div class="avatar-circle" id="accountBigAvatar" style="width: 72px; height: 72px; font-size: 28px; margin: 0;">?</div>
+            <div style="flex: 1;">
+              <h2 id="accountDisplayName">Гость</h2>
+              <div class="muted-text" id="accountDisplayEmail">Войдите в аккаунт, чтобы настроить профиль</div>
+              <div id="accountActiveBadges" style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Выбор статусов аккаунта -->
+        <div class="card">
+          <h3>🏷️ Статус аккаунта (можно выбрать несколько)</h3>
+          <p class="muted-text">Ваши статусы видны всем пользователям при наведении на профиль и открывают дополнительные инструменты:</p>
+
+          <div class="status-selector-grid" id="statusSelectorGrid">
+            <label class="status-option-card">
+              <input type="checkbox" value="👤 Читатель" checked>
+              <div>
+                <strong>👤 Читатель</strong>
+                <div class="muted-text" style="font-size: 11px;">Чтение книг, участие в клубах и гильдиях</div>
+              </div>
+            </label>
+
+            <label class="status-option-card">
+              <input type="checkbox" value="✍️ Автор">
+              <div>
+                <strong>✍️ Автор</strong>
+                <div class="muted-text" style="font-size: 11px;">Открывает Студию, публикацию книг и управление чатами</div>
+              </div>
+            </label>
+
+            <label class="status-option-card">
+              <input type="checkbox" value="🎬 Книжный блогер">
+              <div>
+                <strong>🎬 Книжный блогер</strong>
+                <div class="muted-text" style="font-size: 11px;">Выделенная плашка обзорщика в ленте и рекомендациях</div>
+              </div>
+            </label>
+
+            <label class="status-option-card">
+              <input type="checkbox" value="🧐 Критик">
+              <div>
+                <strong>🧐 Критик</strong>
+                <div class="muted-text" style="font-size: 11px;">Значок эксперта-рецензента в обсуждениях и постах</div>
+              </div>
+            </label>
+
+            <label class="status-option-card">
+              <input type="checkbox" value="🎨 Иллюстратор / Комиксист">
+              <div>
+                <strong>🎨 Иллюстратор / Комиксист</strong>
+                <div class="muted-text" style="font-size: 11px;">Открывает Студию для публикации комиксов и манги</div>
+              </div>
+            </label>
+
+            <label class="status-option-card">
+              <input type="checkbox" value="📝 Бета-ридер">
+              <div>
+                <strong>📝 Бета-ридер</strong>
+                <div class="muted-text" style="font-size: 11px;">Помощь авторам с вычиткой черновиков и сюжета</div>
+              </div>
+            </label>
+          </div>
+
+          <div style="margin-top: 14px;">
+            <label class="muted-text">О себе (показывается при наведении на ваш аккаунт):</label>
+            <textarea id="accountBioInput" rows="2" placeholder="Напишите пару слов о своих любимых жанрах, блоге или книгах..." style="margin-top: 4px;"></textarea>
+          </div>
+
+          <button type="button" class="btn primary" onclick="saveAccountStatuses()" style="margin-top: 12px;">
+            ✅ Сохранить статусы и описание
+          </button>
+        </div>
+
+        <!-- Настройки профиля и пароля -->
+        <div class="more-grid">
+          <div class="card">
+            <h3>🖼️ Аватарка и никнейм</h3>
+            <form id="updateProfileForm" class="stack-form">
+              <input type="text" id="newUsernameInput" placeholder="Новый никнейм (если хотите сменить)">
+              <label class="muted-text">Фотография аватарки (.jpg, .png):
+                <input type="file" id="newAvatarInput" accept="image/*" style="margin-top: 4px;">
+              </label>
+              <button type="submit" class="btn primary">Обновить профиль</button>
             </form>
           </div>
-       <div class="card">
-      <h3>⚙️ Настройки профиля</h3>
-          <form id="updateProfileForm" class="stack-form-sit">
-            <input type="text" id="newUsernameInput" placeholder="Новый никнейм (оставьте пустым, если не меняете)">
-            <label class="muted-text">🖼️ Фотография аватарки (.jpg, .png):
-              <input type="file" id="newAvatarInput" accept="image/*" style="margin-top: 4px;">
-            </label>
-            <button type="submit" class="btn primary">Сохранить профиль</button>
-          </form>
+
+          <div class="card">
+            <h3>🔐 Безопасность (Пароль)</h3>
+            <form id="changePasswordForm" class="stack-form">
+              <input type="password" id="oldPassInput" placeholder="Текущий пароль" required>
+              <input type="password" id="newPassInput" placeholder="Новый надёжный пароль" required>
+              <button type="submit" class="btn secondary">Изменить пароль</button>
+            </form>
+          </div>
         </div>
-       </section>
+      </section>
 
 
       <!-- ЭКРАН 1: ЛЕНТА -->
@@ -192,39 +330,138 @@
         </div>
       </section>
 
-      <!-- ЭКРАН 4: ЕЩЁ И СТУДИЯ -->
+            <!-- ЭКРАН 4: СТУДИЯ АВТОРА (РЕДАКТОР КНИГ) -->
       <section id="view-more" class="view">
-        <div class="more-grid">
+        <div class="studio-layout">
+          <!-- Левая колонка: Настройки книги и выбор режима -->
           <div class="card">
-            <h3>📚 Моя книжная полка</h3>
-            <p class="muted-text">Книги, сохранённые из шортсов и ленты:</p>
-            <div id="savedBooksList" class="saved-list"></div>
-          </div>
+            <h3>✍️ Студия автора</h3>
+            <p class="muted-text" style="margin-bottom: 12px;">Создайте новую книгу или добавьте главу в существующую:</p>
 
-          <div class="card">
-            <h3>✍️ Опубликовать новую книгу / шортс</h3>
-            <p class="muted-text">Книга получит ветки чатов, улетит в гильдию жанра и появится в шортсах.</p>
+            <div class="auth-tabs" style="margin-bottom: 14px;">
+              <button type="button" class="chat-tab active" id="studioModeNewBtn" onclick="switchStudioMode('new')">Новая книга</button>
+              <button type="button" class="chat-tab" id="studioModeChapterBtn" onclick="switchStudioMode('chapter')">Добавить главу</button>
+            </div>
+
             <form id="newBookForm" class="stack-form">
-              <input type="text" id="bookTitle" placeholder="Название книги" required>
-              <select id="bookGenre">
-                <option value="ЛитРПГ и Фантастика">🚀 ЛитРПГ и Фантастика</option>
-                <option value="Постапокалипсис">☢️ Постапокалипсис</option>
-                <option value="Фэнтези">🐉 Фэнтези</option>
-              </select>
-              <input type="number" id="bookChars" value="220000" min="1000" step="10000" placeholder="Объём в символах (напр. 220000)" required>
-              <label class="muted-text">Цвет фона карточки (если без видео):
-                <input type="color" id="bookColor" value="#2563eb" style="height: 36px; margin-top: 4px;">
-              </label>
-              <label class="muted-text">🎬 Видео-трейлер для шортсов (.mp4 / .webm):
-                <input type="file" id="bookVideo" accept="video/mp4,video/webm" style="margin-top: 4px;">
-              </label>
-              <textarea id="bookDesc" rows="2" placeholder="Короткая аннотация..." required></textarea>
-              <textarea id="bookTeaser" rows="3" placeholder="Цепляющий отрывок-тизер для шортсов..." required></textarea>
-              <button type="submit" class="btn primary">Опубликовать и создать клуб</button>
+              <!-- Поле выбора существующей книги (показывается в режиме добавления главы) -->
+              <div id="existingBookSelectWrap" class="hidden">
+                <label class="muted-text">Выберите вашу книгу:</label>
+                <select id="studioExistingBookSelect"></select>
+              </div>
+
+              <!-- Поля новой книги -->
+              <div id="newBookFields" class="stack-form" style="margin-top: 0;">
+                <input type="text" id="bookTitle" placeholder="Название книги" required>
+                              <!-- 1. ЕДИНАЯ СТРОКА ВЫБОРА ЖАНРОВ И ПОДЖАНРОВ -->
+                <div class="genre-multiselect-wrapper" id="genreMultiselectWrapper">
+                  <div class="genre-single-line" onclick="openGenreDropdown()">
+                    <div id="selectedGenresInline" class="inline-chips-container"></div>
+                    <input type="text" id="inlineGenreSearch" class="inline-genre-input" placeholder="Жанры и поджанры (нажмите для выбора)..." oninput="filterGenreAccordion(this.value)" autocomplete="off">
+                    <span class="dropdown-arrow">▾</span>
+                  </div>
+                  <div id="genreAccordionDropdown" class="genre-accordion-dropdown hidden"></div>
+                </div>
+
+                <!-- 2. ЕДИНАЯ СТРОКА ВЫБОРА СТИЛЯ НАПИСАНИЯ -->
+                <div class="genre-multiselect-wrapper" id="styleMultiselectWrapper">
+                  <div class="genre-single-line" onclick="openStyleDropdown()">
+                    <div id="selectedStylesInline" class="inline-chips-container"></div>
+                    <input type="text" id="inlineStyleSearch" class="inline-genre-input" placeholder="Стиль написания (нажмите, чтобы выбрать)..." oninput="filterStyleDropdown(this.value)" autocomplete="off">
+                    <span class="dropdown-arrow">▾</span>
+                  </div>
+                  <div id="styleAccordionDropdown" class="genre-accordion-dropdown hidden"></div>
+                </div>
+
+                <!-- Скрытые поля для отправки на сервер -->
+                <input type="hidden" id="bookGenre" value="">
+                <input type="hidden" id="bookSubgenre" value="">
+                <input type="hidden" id="bookStyle" value="📖 Традиционный">
+
+                <label class="muted-text">Цвет обложки (если без видео):
+                  <input type="color" id="bookColor" value="#d97706" style="height: 36px; margin-top: 4px;">
+                </label>
+                <label class="muted-text">🎬 Видео-трейлер для шортсов (.mp4 / .webm):
+                  <input type="file" id="bookVideo" accept="video/mp4,video/webm" style="margin-top: 4px;">
+                </label>
+                <textarea id="bookDesc" rows="2" placeholder="Короткая аннотация..." required></textarea>
+                <textarea id="bookTeaser" rows="2" placeholder="Цепляющий отрывок-тизер для ленты шортсов..." required></textarea>
+              </div>
+
+              <input type="text" id="chapterTitleInput" placeholder="Название главы (напр. Глава 1. Начало пути)" value="Глава 1">
+              <input type="hidden" id="bookChars" value="0">
+
+              <div class="studio-stats-bar">
+                <span>Символов: <strong id="editorCharCount">0</strong></span>
+                <span>Слов: <strong id="editorWordCount">0</strong></span>
+                <span id="draftSaveStatus" style="color: var(--accent);">Черновик сохранён</span>
+              </div>
+
+              <button type="submit" class="btn primary" id="studioSubmitBtn" style="padding: 12px; font-size: 14px;">
+                🚀 Опубликовать книгу
+              </button>
             </form>
           </div>
+
+          <!-- Правая колонка: Полноценный текстовый редактор (как Word) -->
+          <div class="card editor-card">
+            <div class="word-toolbar">
+              <select class="toolbar-select" onchange="execEditorCmd('formatBlock', this.value); this.value='P';">
+                <option value="P">Обычный текст</option>
+                <option value="H1">Заголовок главы</option>
+                <option value="H2">Подзаголовок</option>
+                <option value="BLOCKQUOTE">Цитата / Эпиграф</option>
+              </select>
+
+              <div class="toolbar-divider"></div>
+
+              <button type="button" class="tool-btn" title="Жирный (Ctrl+B)" onclick="execEditorCmd('bold')"><b>Ж</b></button>
+              <button type="button" class="tool-btn" title="Курсив (Ctrl+I)" onclick="execEditorCmd('italic')"><i>К</i></button>
+              <button type="button" class="tool-btn" title="Подчёркнутый (Ctrl+U)" onclick="execEditorCmd('underline')"><u>Ч</u></button>
+              <button type="button" class="tool-btn" title="Зачёркнутый" onclick="execEditorCmd('strikeThrough')"><s>S</s></button>
+
+              <div class="toolbar-divider"></div>
+
+              <button type="button" class="tool-btn" title="По левому краю" onclick="execEditorCmd('justifyLeft')">≡</button>
+              <button type="button" class="tool-btn" title="По центру" onclick="execEditorCmd('justifyCenter')">≣</button>
+              <button type="button" class="tool-btn" title="По ширине страницы" onclick="execEditorCmd('justifyFull')">☰</button>
+
+              <div class="toolbar-divider"></div>
+
+              <button type="button" class="tool-btn" title="Маркированный список" onclick="execEditorCmd('insertUnorderedList')">• Список</button>
+              <button type="button" class="tool-btn" title="Нумерованный список" onclick="execEditorCmd('insertOrderedList')">1. Список</button>
+              <button type="button" class="tool-btn" title="Разделитель сцен" onclick="insertSceneBreak()">* * *</button>
+
+              <div class="toolbar-divider"></div>
+
+              <button type="button" class="tool-btn ai-tool-btn" onclick="toggleAiHelperBox()">✨ ИИ-помощник</button>
+              <button type="button" class="tool-btn" title="Очистить черновик" onclick="clearEditorDraft()" style="margin-left: auto; color: #ef4444;">🗑️</button>
+            </div>
+
+            <!-- Слот под будущего ИИ-помощника -->
+            <div id="aiHelperPanel" class="ai-helper-panel hidden">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <strong>✨ ИИ-соавтор Verblume (Скоро)</strong>
+                <button type="button" class="close-banner" onclick="toggleAiHelperBox()">✕</button>
+              </div>
+              <p class="muted-text" style="margin-top: 4px;">
+                Здесь появится нейросеть для продолжения сцен, проверки стилистики, генерации имён персонажей и поиска сюжетных дыр.
+              </p>
+            </div>
+
+            <!-- Лист бумаги для написания текста -->
+            <div id="bookWordEditor" class="word-sheet" contenteditable="true" data-placeholder="Начните писать главу здесь... Всё форматирование работает как в Word, а текст автоматически сохраняется в черновик даже без интернета."></div>
+          </div>
+        </div>
+
+        <!-- Книжная полка снизу -->
+        <div class="card" style="margin-top: 16px;">
+          <h3>📚 Моя книжная полка</h3>
+          <p class="muted-text">Книги, сохранённые из шортсов и ленты:</p>
+          <div id="savedBooksList" class="saved-list"></div>
         </div>
       </section>
+
 
       <!-- ЭКРАН 5: АДМИН-ПАНЕЛЬ (ТОЛЬКО ДЛЯ СОЗДАТЕЛЯ) -->
       <section id="view-admin" class="view">
