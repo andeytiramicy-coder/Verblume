@@ -595,7 +595,7 @@ def api_ai_helper():
 
         with urllib.request.urlopen(req, context=ctx, timeout=30) as resp:
             result = json.loads(resp.read().decode('utf-8'))
-            reply = result['choices']['message']['content'].strip()
+            reply = result['choices'].pop(0)['message']['content'].strip()
             return jsonify({'status': 'ok', 'result': reply})
 
     except urllib.error.HTTPError as e:
@@ -605,7 +605,6 @@ def api_ai_helper():
         return jsonify({'status': 'error', 'reason': f'Ошибка соединения с GigaChat: {str(e)}'}), 502
 
 
-if __name__ == '__main__':
 
 if __name__ == '__main__':
     init_db()
