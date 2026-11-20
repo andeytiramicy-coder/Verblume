@@ -72,9 +72,9 @@ function renderFeed() {
       <p>${post.content}</p>
       ${post.book_title ? `
         <div class="attached-book-pill" style="background: ${post.book_color}33; border: 1px solid ${post.book_color}"
-             onclick="openBookChat(${post.book_id})">
+             onclick="openBookPage(${post.book_id})">
           ${UI_ICONS.book}
-          <span>${post.book_title} — Перейти в клуб книги →</span>
+          <span>${post.book_title} — Страница книги →</span>
         </div>
       ` : ''}
       <div class="post-actions">
@@ -135,7 +135,10 @@ function renderShorts() {
 
          <div class="tiktok-bottom-info">
           <h3>${book.title}</h3>
-          <div class="muted-text">Автор: <strong style="cursor: pointer; text-decoration: underline;" onclick="openAuthorSite('${book.author}')">${book.author}</strong></div>
+          <div class="muted-text" style="margin-bottom: 10px;">Автор: <strong style="cursor: pointer; text-decoration: underline;" onclick="openAuthorSite('${book.author}')">${book.author}</strong></div>
+          <button type="button" class="btn primary" style="display: inline-flex; align-items: center; gap: 6px;" onclick="openBookPage(${book.id})">
+            ${UI_ICONS.book} <span>Открыть книгу</span>
+          </button>
         </div>
 
       </div>
@@ -191,8 +194,8 @@ function renderSavedBooks() {
     const div = document.createElement('div');
     div.className = 'trending-item';
     div.style.cssText = 'margin-top:8px; display:flex; align-items:center; gap:8px;';
-    div.innerHTML = `${UI_ICONS.book}<span>${b.title} — ${b.author}</span>`;
-    div.onclick = () => openBookChat(b.id);
+    div.innerHTML = `${UI_ICONS.book}<span>${b.title} — ${b.author} (Читать →)</span>`;
+    div.onclick = () => openBookReader(b.id);
     list.appendChild(div);
   });
 }
@@ -209,7 +212,7 @@ function renderRightWidgets() {
         const count = (appData.group_members || []).filter(m => m.group_id === g.id).length;
         const div = document.createElement('div');
         div.className = 'trending-item';
-        div.innerHTML = `<strong>👥 ${g.name}</strong><span class="muted-text">${count} уч.</span>`;
+        div.innerHTML = `<strong>${g.name}</strong><span class="muted-text">${count} уч.</span>`;
         div.onclick = () => openCommunityPage('group', g.id);
         groupsBox.appendChild(div);
       });
@@ -331,12 +334,15 @@ function renderAuthorSite(authorName) {
   } else {
     booksCard.classList.remove('hidden');
     booksList.innerHTML = authorBooks.map(b => `
-      <div class="trending-item" style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;" onclick="openBookChat(${b.id})">
-        <div style="display:flex; align-items:center; gap:8px;">
+      <div class="trending-item" style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:8px; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:8px; cursor:pointer;" onclick="openBookReader(${b.id})">
           ${UI_ICONS.book}
           <div><strong>${b.title}</strong><div class="muted-text" style="font-size:12px;">${b.genre} • ${b.chars_count.toLocaleString('ru-RU')} зн.</div></div>
         </div>
-        <span class="muted-text">Открыть клуб →</span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn primary" style="padding:4px 10px; font-size:12px;" onclick="openBookReader(${b.id})">Читать</button>
+          <button type="button" class="btn secondary" style="padding:4px 10px; font-size:12px;" onclick="openBookChat(${b.id})">В клуб</button>
+        </div>
       </div>
     `).join('');
   }
@@ -703,4 +709,314 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
   });
+});
+
+// === ЧИТАЛКА ГЛАВ КНИГ ===
+let readerState = {
+  book: null,
+  chapters: [],
+  currentIndex: 0,
+  fontSize: Number(localStorage.getItem('verblume_reader_size') || 17),
+  prevView: 'shorts'
+};
+
+function ensureReaderView() {
+  if (document.getElementById('view-reader')) return;
+  const main = document.querySelector('.main-area');
+  if (!main) return;
+  const sec = document.createElement('section');
+  sec.id = 'view-reader';
+  sec.className = 'view';
+  sec.innerHTML = `
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button type="button" class="btn secondary" onclick="closeBookReader()">← Назад</button>
+        <div>
+          <h3 id="readerBookTitle" style="margin:0;"></h3>
+          <span id="readerBookAuthor" class="muted-text" style="font-size:12.5px;cursor:pointer;text-decoration:underline dotted;"></span>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <select id="readerChapterSelect" onchange="renderReaderChapter(Number(this.value))" style="width:auto;min-width:170px;"></select>
+        <div style="display:inline-flex;align-items:center;gap:4px;background:var(--bg-hover);padding:3px 6px;border-radius:10px;border:1px solid var(--border-color);">
+          <button type="button" class="tool-btn" onclick="changeReaderFontSize(-1)">A−</button>
+          <span id="readerFontSizeLabel" style="font-size:12px;min-width:32px;text-align:center;">17px</span>
+          <button type="button" class="tool-btn" onclick="changeReaderFontSize(1)">A+</button>
+        </div>
+        <button type="button" class="btn primary" id="readerDiscussBtn">Обсудить в клубе</button>
+      </div>
+    </div>
+    <article class="card" style="max-width:780px;margin:0 auto 16px;padding:28px 32px;">
+      <h2 id="readerChapterHeading" style="margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--border-color);"></h2>
+      <div id="readerContent" style="font-size:17px;line-height:1.85;word-wrap:break-word;"></div>
+    </article>
+    <div style="max-width:780px;margin:0 auto;display:flex;justify-content:space-between;gap:10px;">
+      <button type="button" class="btn secondary" id="readerPrevBtn" onclick="stepReaderChapter(-1)">← Предыдущая глава</button>
+      <button type="button" class="btn primary" id="readerNextBtn" onclick="stepReaderChapter(1)">Следующая глава →</button>
+    </div>
+  `;
+  main.appendChild(sec);
+}
+
+async function openBookReader(bookId, chapterIndex = 0) {
+  ensureReaderView();
+
+  const activeView = document.querySelector('.view.active');
+  if (activeView && activeView.id !== 'view-reader') {
+    readerState.prevView = activeView.id.replace('view-', '');
+  }
+
+  let book = (appData.books || []).find(b => Number(b.id) === Number(bookId));
+  let chapters = [];
+
+  try {
+    const res = await fetch(`/api/books/${bookId}/chapters`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data.book) book = data.book;
+      if (data.chapters) chapters = data.chapters;
+    }
+  } catch (e) {}
+
+  if (!book) {
+    alert('Книга не найдена');
+    return;
+  }
+
+  if (!chapters.length) {
+    chapters = [{
+      id: 0,
+      chapter_num: 1,
+      title: 'Ознакомительный фрагмент',
+      content_html: `<p><strong>Аннотация:</strong> ${book.description || ''}</p><hr style="margin:16px 0;border:none;border-top:1px solid var(--border-color);"><p>${book.teaser || ''}</p>`
+    }];
+  }
+
+  readerState.book = book;
+  readerState.chapters = chapters;
+  readerState.currentIndex = Math.max(0, Math.min(chapterIndex, chapters.length - 1));
+
+  document.getElementById('readerBookTitle').textContent = book.title;
+  const authorEl = document.getElementById('readerBookAuthor');
+  authorEl.textContent = `Автор: ${book.author}`;
+  authorEl.onclick = () => openAuthorSite(book.author);
+
+  document.getElementById('readerDiscussBtn').onclick = () => openBookChat(book.id);
+
+  const select = document.getElementById('readerChapterSelect');
+  select.innerHTML = chapters.map((ch, idx) =>
+    `<option value="${idx}">${ch.title}</option>`
+  ).join('');
+
+  applyReaderFontSize();
+  switchView('reader');
+  renderReaderChapter(readerState.currentIndex);
+}
+
+function renderReaderChapter(index) {
+  if (!readerState.chapters.length) return;
+  readerState.currentIndex = index;
+
+  const ch = readerState.chapters[index];
+  document.getElementById('readerChapterSelect').value = String(index);
+  document.getElementById('readerChapterHeading').textContent = ch.title;
+  document.getElementById('readerContent').innerHTML = ch.content_html;
+
+  document.getElementById('readerPrevBtn').disabled = index <= 0;
+  document.getElementById('readerNextBtn').disabled = index >= readerState.chapters.length - 1;
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function stepReaderChapter(delta) {
+  const next = readerState.currentIndex + delta;
+  if (next >= 0 && next < readerState.chapters.length) {
+    renderReaderChapter(next);
+  }
+}
+
+function changeReaderFontSize(delta) {
+  readerState.fontSize = Math.max(14, Math.min(24, readerState.fontSize + delta));
+  localStorage.setItem('verblume_reader_size', String(readerState.fontSize));
+  applyReaderFontSize();
+}
+
+function applyReaderFontSize() {
+  const content = document.getElementById('readerContent');
+  const label = document.getElementById('readerFontSizeLabel');
+  if (content) content.style.fontSize = `${readerState.fontSize}px`;
+  if (label) label.textContent = `${readerState.fontSize}px`;
+}
+
+function closeBookReader() {
+  if (readerState.book) {
+    openBookPage(readerState.book.id);
+  } else {
+    switchView(readerState.prevView || 'feed');
+  }
+}
+
+// === СТРАНИЦА КНИГИ (ОБЛОЖКА, ЖАНРЫ, МЕССЕНДЖЕР, ССЫЛКА И ГЛАВЫ) ===
+let prevViewBeforeBookPage = 'feed';
+
+function ensureBookPageView() {
+  if (document.getElementById('view-book-page')) return;
+  const main = document.querySelector('.main-area');
+  if (!main) return;
+  const sec = document.createElement('section');
+  sec.id = 'view-book-page';
+  sec.className = 'view';
+  main.appendChild(sec);
+}
+
+async function openBookPage(bookId) {
+  ensureBookPageView();
+
+  const activeView = document.querySelector('.view.active');
+  if (activeView && activeView.id !== 'view-book-page' && activeView.id !== 'view-reader') {
+    prevViewBeforeBookPage = activeView.id.replace('view-', '');
+  }
+
+  let book = (appData.books || []).find(b => Number(b.id) === Number(bookId));
+  let chapters = [];
+
+  try {
+    const res = await fetch(`/api/book_page/${bookId}`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data.book) book = data.book;
+      if (data.chapters) chapters = data.chapters;
+    }
+  } catch (e) {}
+
+  if (!book) {
+    alert('Книга не найдена');
+    return;
+  }
+
+  if (!chapters.length) {
+    chapters = [{
+      id: 0,
+      chapter_num: 1,
+      title: 'Глава 1 (Ознакомительный фрагмент)',
+      content_html: `<p>${book.teaser || book.description || ''}</p>`,
+      chars_count: book.chars_count || 0
+    }];
+  }
+
+  // Сохраняем данные для читалки
+  readerState.book = book;
+  readerState.chapters = chapters;
+
+  const bookUrl = `${window.location.origin}/?book=${book.id}`;
+  const isSaved = (appData.savedBookIds || []).includes(book.id);
+
+  const genresHtml = (book.genre || '').split(',').map(g => g.trim()).filter(Boolean).map(g =>
+    `<span class="role-tag" style="cursor:pointer;" onclick="openCommunityPage('genre', '${g}')">${g}</span>`
+  ).join('');
+
+  const sec = document.getElementById('view-book-page');
+  sec.innerHTML = `
+    <div style="margin-bottom: 12px;">
+      <button type="button" class="btn secondary" onclick="switchView('${prevViewBeforeBookPage}')">← Назад</button>
+    </div>
+
+    <!-- Шапка книги с обложкой -->
+    <div class="card" style="display: flex; gap: 22px; flex-wrap: wrap; align-items: flex-start;">
+      <!-- Обложка книги -->
+      <div style="width: 170px; height: 240px; border-radius: 14px; background: linear-gradient(155deg, ${book.color || '#e67700'} 0%, #0f172a 90%); border: 1px solid var(--border-color); flex-shrink: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 16px; color: #fff; box-shadow: 0 10px 24px rgba(0,0,0,0.35); position: relative; overflow: hidden;">
+        ${book.video_file ? `<video src="/static/videos/${book.video_file}" autoplay loop muted playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.55;"></video>` : ''}
+        <div style="position:relative; z-index:1; font-size: 11px; opacity: 0.85; text-transform: uppercase; letter-spacing: 0.5px;">Verblume</div>
+        <div style="position:relative; z-index:1;">
+          <div style="font-weight: 700; font-size: 16px; line-height: 1.25; margin-bottom: 6px;">${book.title}</div>
+          <div style="font-size: 12px; opacity: 0.9;">${book.author}</div>
+        </div>
+      </div>
+
+      <!-- Информация о книге и кнопки -->
+      <div style="flex: 1; min-width: 240px;">
+        <h2 style="margin-bottom: 6px;">${book.title}</h2>
+        <div style="margin-bottom: 10px; font-size: 14px;">
+          Автор: <strong style="cursor: pointer; text-decoration: underline dotted;" onclick="openAuthorSite('${book.author}')">${book.author}</strong>
+          <span class="muted-text" style="margin-left: 10px;">• ${(book.chars_count || 0).toLocaleString('ru-RU')} зн.</span>
+        </div>
+
+        <!-- Жанры -->
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px;">
+          ${genresHtml}
+        </div>
+
+        <!-- Аннотация -->
+        <p style="margin-bottom: 14px; line-height: 1.6;">${book.description || ''}</p>
+
+        <!-- Ссылка на книгу -->
+        <div style="display: flex; align-items: center; gap: 8px; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 10px; padding: 6px 10px; margin-bottom: 14px; max-width: 460px;">
+          <input type="text" readonly value="${bookUrl}" style="border: none; background: transparent; padding: 0; font-size: 12px; color: var(--text-muted);">
+          <button type="button" class="btn secondary" style="padding: 4px 10px; font-size: 12px; white-space: nowrap;" onclick="navigator.clipboard.writeText('${bookUrl}'); alert('Ссылка на книгу скопирована!');">
+            Копировать ссылку
+          </button>
+        </div>
+
+        <!-- Главные действия: Читать, Мессенджер, В полку -->
+        <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+          <button type="button" class="btn primary" style="display: inline-flex; align-items: center; gap: 6px;" onclick="startReadingChapter(0)">
+            ${UI_ICONS.book} <span>Читать с 1-й главы</span>
+          </button>
+          <button type="button" class="btn secondary" style="display: inline-flex; align-items: center; gap: 6px;" onclick="openBookChat(${book.id})">
+            ${UI_ICONS.comment} <span>Обсудить в мессенджере</span>
+          </button>
+          <button type="button" class="btn secondary" style="display: inline-flex; align-items: center; gap: 6px;" onclick="toggleSaveBook(${book.id}); openBookPage(${book.id});">
+            ${isSaved ? UI_ICONS.bookmarkCheck : UI_ICONS.bookmark} <span>${isSaved ? 'В книжной полке' : 'На полку'}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Оглавление (список глав для чтения) -->
+    <div class="card">
+      <h3 style="margin-bottom: 12px;">Оглавление (${chapters.length})</h3>
+      <div class="trending-list" style="margin-top: 0;">
+        ${chapters.map((ch, idx) => `
+          <div class="trending-item" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px;" onclick="startReadingChapter(${idx})">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span class="role-tag">Глава ${ch.chapter_num || idx + 1}</span>
+              <strong>${ch.title}</strong>
+            </div>
+            <span class="btn primary" style="padding: 4px 12px; font-size: 12px;">Читать →</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+
+  switchView('book-page');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function startReadingChapter(chapterIndex) {
+  ensureReaderView();
+  const book = readerState.book;
+  const chapters = readerState.chapters;
+  if (!book || !chapters.length) return;
+
+  document.getElementById('readerBookTitle').textContent = book.title;
+  const authorEl = document.getElementById('readerBookAuthor');
+  authorEl.textContent = `Автор: ${book.author}`;
+  authorEl.onclick = () => openAuthorSite(book.author);
+  document.getElementById('readerDiscussBtn').onclick = () => openBookChat(book.id);
+
+  const select = document.getElementById('readerChapterSelect');
+  select.innerHTML = chapters.map((ch, idx) => `<option value="${idx}">${ch.title}</option>`).join('');
+
+  applyReaderFontSize();
+  switchView('reader');
+  renderReaderChapter(chapterIndex);
+}
+
+// Открытие книги по прямой ссылке /?book=ID
+window.addEventListener('load', () => {
+  const bookIdParam = new URLSearchParams(window.location.search).get('book');
+  if (bookIdParam) {
+    setTimeout(() => openBookPage(Number(bookIdParam)), 500);
+  }
 });

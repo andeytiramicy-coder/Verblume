@@ -133,13 +133,80 @@
   padding: 0;
 }
 
+:root {
+  --font-main: 'Rubik', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+*, *::before, *::after,
+body, button, input, select, textarea, option {
+  font-family: var(--font-main);
+}
+
+::placeholder {
+  font-family: var(--font-main);
+  font-weight: 400;
+  opacity: 0.7;
+}
+
 body {
-  font-family: 'Inter', sans-serif;
   background-color: var(--bg-main);
   color: var(--text-main);
-  line-height: 1.5;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.55;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
+
+.brand span {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.card h2 {
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.card h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.card h4 {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.feed-list .card > p {
+  font-size: 14.5px;
+  font-weight: 400;
+  line-height: 1.6;
+  margin: 6px 0 10px;
+}
+
+.msg-bubble {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.teaser-big-quote {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.word-sheet {
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.75;
+}
+
+.btn, .nav-item, .chat-tab, .role-tag, .status-mini-badge, .genre-chip {
+  font-weight: 500;
+}
+
 
 .hidden {
   display: none !important;
@@ -271,9 +338,37 @@ textarea:focus {
 .card {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 14px;
+  border-radius: 16px;
   padding: 18px;
   margin-bottom: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18);
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.feed-list .card:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border-color));
+}
+
+.card h2, .card h3, .card h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Аккуратные тонкие скроллбары под любую тему */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
 }
 
 .btn {
@@ -1056,43 +1151,31 @@ textarea:focus {
   gap: 4px !important;
 }
 
-.right-panel:not(.is-open) .card:nth-child(1) h4::before {
-  content: "👥";
-  font-size: 18px;
-  line-height: 1;
+.right-panel:not(.is-open) .card h4 svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
 }
 
 .right-panel:not(.is-open) .card:nth-child(1) h4::after {
   content: "Группы";
   font-size: 10px;
   color: var(--text-muted);
-  font-weight: 500;
-}
-
-.right-panel:not(.is-open) .card:nth-child(2) h4::before {
-  content: "🔥";
-  font-size: 18px;
-  line-height: 1;
+  font-weight: 600;
 }
 
 .right-panel:not(.is-open) .card:nth-child(2) h4::after {
   content: "Клубы";
   font-size: 10px;
   color: var(--text-muted);
-  font-weight: 500;
-}
-
-.right-panel:not(.is-open) .card:nth-child(3) h4::before {
-  content: "🎭";
-  font-size: 18px;
-  line-height: 1;
+  font-weight: 600;
 }
 
 .right-panel:not(.is-open) .card:nth-child(3) h4::after {
   content: "Гильдии";
   font-size: 10px;
   color: var(--text-muted);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .right-panel:not(.is-open) .card > :not(h4) {

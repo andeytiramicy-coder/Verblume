@@ -608,6 +608,57 @@ def api_ai_helper():
 
 
 
+@app.route('/api/books/<int:book_id>/chapters', methods=['GET'])
+def api_get_book_chapters(book_id):
+    conn = get_db()
+    book = conn.execute('SELECT * FROM books WHERE id = ?', (book_id,)).fetchone()
+    if not book:
+        conn.close()
+        return jsonify({'status': 'error', 'reason': 'Книга не найдена'}), 404
+
+    chapters = [dict(r) for r in conn.execute(
+        'SELECT * FROM chapters WHERE book_id = ? ORDER BY chapter_num ASC, id ASC', (book_id,)
+    ).fetchall()]
+    conn.close()
+
+    # Если у демо-книги ещё не загружены отдельные главы, показываем ознакомительный фрагмент
+    if not chapters:
+        chapters = [{
+            'id': 0,
+            'chapter_num': 1,
+            'title': 'Ознакомительный фрагмент',
+            'content_html': f"<p><strong>Аннотация:</strong> {book['description']}</p><hr style='margin:16px 0;border:none;border-top:1px solid var(--border-color);'><p>{book['teaser']}</p>",
+            'chars_count': book['chars_count']
+        }]
+
+    return jsonify({'status': 'ok', 'book': dict(book), 'chapters': chapters})
+
+
+@app.route('/api/book_page/<int:book_id>', methods=['GET'])
+def api_get_book_page(book_id):
+    conn = get_db()
+    book = conn.execute('SELECT * FROM books WHERE id = ?', (book_id,)).fetchone()
+    if not book:
+        conn.close()
+        return jsonify({'status': 'error', 'reason': 'Книга не найдена'}), 404
+
+    chapters = [dict(r) for r in conn.execute(
+        'SELECT * FROM chapters WHERE book_id = ? ORDER BY chapter_num ASC, id ASC', (book_id,)
+    ).fetchall()]
+    conn.close()
+
+    if not chapters:
+        chapters = [{
+            'id': 0,
+            'chapter_num': 1,
+            'title': 'Глава 1 (Ознакомительный фрагмент)',
+            'content_html': f"<p>{book['teaser']}</p>",
+            'chars_count': book['chars_count']
+        }]
+
+    return jsonify({'status': 'ok', 'book': dict(book), 'chapters': chapters})
+
+
 if __name__ == '__main__':
     init_db()
     app.run(host='0.0.0.0', port=5000)
