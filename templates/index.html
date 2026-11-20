@@ -459,15 +459,32 @@
               <button type="button" class="tool-btn" title="Очистить черновик" onclick="clearEditorDraft()" style="margin-left: auto; color: #ef4444;">🗑️</button>
             </div>
 
-            <!-- Слот под будущего ИИ-помощника -->
+            <!-- Рабочая панель ИИ-соавтора -->
             <div id="aiHelperPanel" class="ai-helper-panel hidden">
-              <div style="display: flex; justify-content: space-between; align-items: center;">
-                <strong>✨ ИИ-соавтор Verblume (Скоро)</strong>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <strong>✨ ИИ-соавтор Verblume</strong>
                 <button type="button" class="close-banner" onclick="toggleAiHelperBox()">✕</button>
               </div>
-              <p class="muted-text" style="margin-top: 4px;">
-                Здесь появится нейросеть для продолжения сцен, проверки стилистики, генерации имён персонажей и поиска сюжетных дыр.
-              </p>
+
+              <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;">
+                <button type="button" class="tool-btn" onclick="runAiHelper('continue')">✍️ Продолжить сцену</button>
+                <button type="button" class="tool-btn" onclick="runAiHelper('improve')">🪄 Улучшить стиль</button>
+                <button type="button" class="tool-btn" onclick="runAiHelper('ideas')">💡 Идеи поворота</button>
+                <button type="button" class="tool-btn" onclick="runAiHelper('names')">🏷️ Имена и локации</button>
+              </div>
+
+              <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+                <input type="text" id="aiCustomPrompt" placeholder="Свой запрос ИИ (например: опиши мрачный лес в стиле Лавкрафта)...">
+                <button type="button" class="btn primary" onclick="runAiHelper('custom')">Спросить</button>
+              </div>
+
+              <div id="aiResultWrap" class="hidden" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 10px; margin-top: 8px;">
+                <div id="aiResultText" style="font-size: 13px; white-space: pre-line; margin-bottom: 8px; max-height: 180px; overflow-y: auto;"></div>
+                <div style="display: flex; gap: 8px;">
+                  <button type="button" class="btn primary" style="padding: 4px 12px; font-size: 12px;" onclick="insertAiResult()">⬇️ Вставить в главу</button>
+                  <button type="button" class="btn secondary" style="padding: 4px 12px; font-size: 12px;" onclick="document.getElementById('aiResultWrap').classList.add('hidden')">Скрыть</button>
+                </div>
+              </div>
             </div>
 
                         <!-- Лист бумаги для написания текста -->

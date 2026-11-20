@@ -1,4 +1,10 @@
 import os
+import ssl
+import uuid
+import time
+import json
+import urllib.request
+import urllib.error
 from datetime import datetime
 from flask import Flask, render_template, request, jsonify
 from werkzeug.utils import secure_filename
@@ -510,6 +516,96 @@ def api_update_statuses():
     }
     conn.close()
     return jsonify({'status': 'ok', 'user': res_user})
+
+_gigachat_cache = {'token': '', 'expires_at': 0}
+
+
+def get_gigachat_token(auth_key):
+    now = time.time()
+    if _gigachat_cache['token'] and now < _gigachat_cache['expires_at'] - 60:
+        return _gigachat_cache['token']
+
+    ctx = ssl._create_unverified_context()
+    req = urllib.request.Request(
+        'https://sberbank.ru',
+        data=b'scope=GIGACHAT_API_PERS',
+        headers={
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'Accept': 'application/json',
+            'RqUID': str(uuid.uuid4()),
+            'Authorization': f'Basic {auth_key}'
+        }
+    )
+    with urllib.request.urlopen(req, context=ctx, timeout=15) as resp:
+        data = json.loads(resp.read().decode('utf-8'))
+        _gigachat_cache['token'] = data['access_token']
+        _gigachat_cache['expires_at'] = data.get('expires_at', (now + 1700) * 1000) / 1000.0
+        return _gigachat_cache['token']
+
+
+@app.route('/api/ai_helper', methods=['POST'])
+def api_ai_helper():
+    data = request.json or {}
+    action = data.get('action', 'continue')
+    text = data.get('text', '').strip()
+    custom_prompt = data.get('custom_prompt', '').strip()
+
+    prompts_map = {
+        'continue': 'Ты литературный соавтор. Продолжи сцену на 1–2 абзаца, сохраняя стиль, атмосферу и персонажей автора. Верни только текст продолжения без лишних вступлений.',
+        'improve': 'Ты литературный редактор. Улучши стилистику, ритм и образность этого фрагмента, убрав повторы, но сохранив авторский голос. Верни только отредактированный текст.',
+        'ideas': 'Ты сценарист. Предложи 3 ярких сюжетных поворота или детали для развития этой сцены списком.',
+        'names': 'Придумай 5 атмосферных имён персонажей и 3 названия локаций, подходящих под стиль и жанр этого текста.',
+        'custom': f'Выполни задачу автора: {custom_prompt}'
+    }
+
+    system_prompt = prompts_map.get(action, prompts_map['continue'])
+    context_text = text[-3500:] if text else 'Текст пока пуст.'
+
+    auth_key = os.environ.get('GIGACHAT_AUTH_KEY', '').strip()
+    model = os.environ.get('GIGACHAT_MODEL', 'GigaChat').strip()
+
+    if not auth_key:
+        return jsonify({
+            'status': 'error',
+            'reason': 'Не задан ключ GIGACHAT_AUTH_KEY в переменных окружения Amvera.'
+        }), 400
+
+    try:
+        access_token = get_gigachat_token(auth_key)
+        ctx = ssl._create_unverified_context()
+
+        payload = json.dumps({
+            'model': model,
+            'messages': [
+                {'role': 'system', 'content': system_prompt},
+                {'role': 'user', 'content': f'Текст главы:\n{context_text}'}
+            ],
+            'temperature': 0.8
+        }).encode('utf-8')
+
+        req = urllib.request.Request(
+            'https://sberbank.ru',
+            data=payload,
+            headers={
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'Authorization': f'Bearer {access_token}'
+            }
+        )
+
+        with urllib.request.urlopen(req, context=ctx, timeout=30) as resp:
+            result = json.loads(resp.read().decode('utf-8'))
+            reply = result['choices']['message']['content'].strip()
+            return jsonify({'status': 'ok', 'result': reply})
+
+    except urllib.error.HTTPError as e:
+        err_body = e.read().decode('utf-8', errors='ignore')
+        return jsonify({'status': 'error', 'reason': f'Ошибка GigaChat ({e.code}): {err_body[:150]}'}), 502
+    except Exception as e:
+        return jsonify({'status': 'error', 'reason': f'Ошибка соединения с GigaChat: {str(e)}'}), 502
+
+
+if __name__ == '__main__':
 
 if __name__ == '__main__':
     init_db()

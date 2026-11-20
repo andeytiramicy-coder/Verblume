@@ -1049,3 +1049,54 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
+// === ЛОГИКА ИИ-ПОМОЩНИКА В СТУДИИ ===
+async function runAiHelper(action) {
+  const editor = document.getElementById('bookWordEditor');
+  const resultWrap = document.getElementById('aiResultWrap');
+  const resultText = document.getElementById('aiResultText');
+  const customPrompt = document.getElementById('aiCustomPrompt')?.value.trim() || '';
+
+  if (action === 'custom' && !customPrompt) {
+    alert('Введите свой запрос для ИИ-помощника!');
+    return;
+  }
+
+  // Берём выделенный фрагмент текста или весь текст главы
+  const selection = window.getSelection()?.toString().trim();
+  const textToSend = selection || editor?.innerText.trim() || '';
+
+  resultWrap.classList.remove('hidden');
+  resultText.textContent = '⏳ ИИ-соавтор пишет ответ...';
+
+  try {
+    const res = await fetch('/api/ai_helper', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action,
+        text: textToSend,
+        custom_prompt: customPrompt
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      resultText.textContent = `⚠️ ${data.reason}`;
+      return;
+    }
+    resultText.textContent = data.result;
+  } catch (err) {
+    resultText.textContent = '⚠️ Ошибка соединения с сервером.';
+  }
+}
+
+function insertAiResult() {
+  const text = document.getElementById('aiResultText')?.textContent.trim();
+  if (!text || text.startsWith('⏳') || text.startsWith('⚠️')) return;
+
+  const editor = document.getElementById('bookWordEditor');
+  editor.focus();
+  const formattedHtml = text.split('\n').filter(Boolean).map(p => `<p>${p}</p>`).join('');
+  document.execCommand('insertHTML', false, formattedHtml);
+  updateEditorStats();
+}
+
