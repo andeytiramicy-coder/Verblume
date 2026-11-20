@@ -526,8 +526,9 @@ def get_gigachat_token(auth_key):
         return _gigachat_cache['token']
 
     ctx = ssl._create_unverified_context()
+    oauth_url = 'https://' + 'ngw.devices.sberbank.ru:9443' + '/api/v2/oauth'
     req = urllib.request.Request(
-        'https://sberbank.ru',
+        oauth_url,
         data=b'scope=GIGACHAT_API_PERS',
         headers={
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -583,8 +584,9 @@ def api_ai_helper():
             'temperature': 0.8
         }).encode('utf-8')
 
+        chat_url = 'https://' + 'gigachat.devices.sberbank.ru' + '/api/v1/chat/completions'
         req = urllib.request.Request(
-            'https://sberbank.ru',
+            chat_url,
             data=payload,
             headers={
                 'Content-Type': 'application/json',
