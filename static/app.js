@@ -293,6 +293,37 @@ document.addEventListener('DOMContentLoaded', () => {
     alert('✅ Пароль успешно изменён!');
     e.target.reset();
   });
+
+  // Смена почты в настройках
+  document.getElementById('changeEmailForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!requireAuth()) return;
+
+    const user = getCurrentUser();
+    const newEmail = document.getElementById('newEmailInput').value.trim();
+
+    const res = await fetch('/api/change_email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: user.name,
+        new_email: newEmail
+      })
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      alert(data.reason || 'Не удалось изменить почту');
+      return;
+    }
+
+    appData.currentUser = data.user;
+    localStorage.setItem('booktok_user', JSON.stringify(data.user));
+    updateProfileUI();
+    e.target.reset();
+    alert('✅ Почта успешно обновлена!');
+  });
+
 document.getElementById('updateProfileForm')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!requireAuth()) return;

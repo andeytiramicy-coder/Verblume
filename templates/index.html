@@ -264,11 +264,18 @@
           </div>
 
           <div class="card">
-            <h3>🔐 Безопасность (Пароль)</h3>
+            <h3>🔐 Безопасность (Пароль и почта)</h3>
             <form id="changePasswordForm" class="stack-form">
               <input type="password" id="oldPassInput" placeholder="Текущий пароль" required>
               <input type="password" id="newPassInput" placeholder="Новый надёжный пароль" required>
               <button type="submit" class="btn secondary">Изменить пароль</button>
+            </form>
+
+            <hr style="margin: 16px 0; border: none; border-top: 1px solid var(--border-color);">
+
+            <form id="changeEmailForm" class="stack-form">
+              <input type="email" id="newEmailInput" placeholder="Новая почта (example@mail.ru)" required>
+              <button type="submit" class="btn primary">Сохранить новую почту</button>
             </form>
           </div>
         </div>

@@ -659,6 +659,31 @@ def api_get_book_page(book_id):
     return jsonify({'status': 'ok', 'book': dict(book), 'chapters': chapters})
 
 
+@app.route('/api/change_email', methods=['POST'])
+def api_change_email():
+    data = request.json or {}
+    username = data.get('username', '').strip()
+    new_email = data.get('new_email', '').strip().lower()
+
+    if not username or not new_email or '@' not in new_email:
+        return jsonify({'status': 'error', 'reason': 'Введите корректный адрес почты'}), 400
+
+    conn = get_db()
+    exists = conn.execute(
+        'SELECT id FROM users WHERE LOWER(email) = ? AND username != ?',
+        (new_email, username)
+    ).fetchone()
+    if exists:
+        conn.close()
+        return jsonify({'status': 'error', 'reason': 'Эта почта уже привязана к другому аккаунту'}), 400
+
+    conn.execute('UPDATE users SET email = ? WHERE username = ?', (new_email, username))
+    conn.commit()
+    updated_user = dict(conn.execute('SELECT * FROM users WHERE username = ?', (username,)).fetchone())
+    conn.close()
+    return jsonify({'status': 'ok', 'user': updated_user})
+
+
 if __name__ == '__main__':
     init_db()
     app.run(host='0.0.0.0', port=5000)
