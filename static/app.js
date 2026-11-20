@@ -999,4 +999,53 @@ document.addEventListener('DOMContentLoaded', () => {
       if (res.ok) { cancelEditBlogPost(); await loadAllData(); renderStudioBlog(); }
     }
   });
+
+  // Создание нового сообщества (группы)
+  document.getElementById('createGroupForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!requireAuth()) return;
+    const user = getCurrentUser();
+    const res = await fetch('/api/groups', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: document.getElementById('newGroupName').value,
+        description: document.getElementById('newGroupDesc').value,
+        color: document.getElementById('newGroupColor').value,
+        creator: user.name
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) { alert(data.reason || 'Ошибка создания группы'); return; }
+    e.target.reset();
+    closeCreateGroupModal();
+    await loadAllData();
+    openCommunityPage('group', data.group_id);
+  });
+
+  // Публикация поста на стене сообщества
+  document.getElementById('communityPostForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!requireAuth() || !currentCommunity || currentCommunity.type !== 'group') return;
+    const user = getCurrentUser();
+    const content = document.getElementById('communityPostContent').value.trim();
+    if (!content) return;
+
+    const res = await fetch('/api/posts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user_name: user.name,
+        user_role: user.isAdmin ? 'Администратор' : (user.isAuthor ? 'Автор' : 'Читатель'),
+        group_id: currentCommunity.id,
+        content
+      })
+    });
+    if (res.ok) {
+      document.getElementById('communityPostContent').value = '';
+      await loadAllData();
+      renderCommunityPage();
+    }
+  });
 });
+

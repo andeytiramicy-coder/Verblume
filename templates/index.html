@@ -541,6 +541,43 @@
 
 
 
+      <!-- ЭКРАН 4.6: СТРАНИЦА СООБЩЕСТВА ИЛИ ЖАНРА (КАК В ВК) -->
+      <section id="view-community" class="view">
+        <div style="margin-bottom: 12px;">
+          <button type="button" class="btn secondary" onclick="switchView('feed')">← Назад в ленту</button>
+        </div>
+
+        <div class="card account-hero-card">
+          <div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap;">
+            <div class="avatar-circle" id="communityAvatar" style="width: 72px; height: 72px; font-size: 28px; margin: 0;">👥</div>
+            <div style="flex: 1; min-width: 200px;">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <h2 id="communityTitle" style="margin: 0;">Название сообщества</h2>
+                <span class="role-tag" id="communityTypeBadge">Сообщество</span>
+              </div>
+              <p id="communityDesc" class="muted-text" style="margin: 6px 0;"></p>
+              <div id="communityStats" class="muted-text" style="font-size: 12px;"></div>
+            </div>
+            <div id="communityActions" style="display: flex; flex-direction: column; gap: 8px;"></div>
+          </div>
+        </div>
+
+        <!-- Форма новой записи на стене сообщества (показывается участникам) -->
+        <form id="communityPostForm" class="card post-creator hidden" style="margin-bottom: 14px;">
+          <textarea id="communityPostContent" rows="2" placeholder="Написать запись на стене сообщества..." required></textarea>
+          <div class="post-creator-footer" style="justify-content: flex-end;">
+            <button type="submit" class="btn primary">Опубликовать в группе</button>
+          </div>
+        </form>
+
+        <div id="communityBooksSection" class="card hidden" style="margin-bottom: 14px;">
+          <h4 style="margin-bottom: 10px;">📚 Книги этого жанра</h4>
+          <div id="communityBooksList" class="saved-list"></div>
+        </div>
+
+        <div id="communityWall" class="feed-list"></div>
+      </section>
+
       <!-- ЭКРАН 5: АДМИН-ПАНЕЛЬ (ТОЛЬКО ДЛЯ СОЗДАТЕЛЯ) -->
       <section id="view-admin" class="view">
         <div class="card">
@@ -554,6 +591,13 @@
 
     <!-- 3. ПРАВАЯ ПАНЕЛЬ -->
     <aside class="right-panel">
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <h4 style="margin: 0;">👥 Сообщества</h4>
+          <button type="button" class="btn primary" style="padding: 3px 9px; font-size: 12px;" onclick="event.stopPropagation(); openCreateGroupModal()">+ Создать</button>
+        </div>
+        <div id="trendingGroups" class="trending-list"></div>
+      </div>
       <div class="card">
         <h4>🔥 Активные клубы книг</h4>
         <div id="trendingClubs" class="trending-list"></div>
@@ -588,6 +632,24 @@
         </select>
         <input type="password" id="authPasswordInput" placeholder="Пароль" required>
         <button type="submit" class="btn primary" id="authSubmitBtn">Войти</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО СОЗДАНИЯ СООБЩЕСТВА -->
+  <div id="createGroupModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+        <h3>👥 Новое сообщество</h3>
+        <button type="button" class="close-banner" onclick="closeCreateGroupModal()">✕</button>
+      </div>
+      <form id="createGroupForm" class="stack-form">
+        <input type="text" id="newGroupName" placeholder="Название группы (например: Любители тёмного фэнтези)" required>
+        <textarea id="newGroupDesc" rows="3" placeholder="О чём ваше сообщество? Правила или тематика..."></textarea>
+        <label class="muted-text">Цвет обложки сообщества:
+          <input type="color" id="newGroupColor" value="#d97706" style="height: 36px; margin-top: 4px;">
+        </label>
+        <button type="submit" class="btn primary">Создать сообщество</button>
       </form>
     </div>
   </div>

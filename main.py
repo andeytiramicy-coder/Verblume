@@ -140,15 +140,20 @@ def api_init():
     channels = [dict(row) for row in conn.execute('SELECT * FROM channels ORDER BY id ASC').fetchall()]
     genres = [dict(row) for row in conn.execute('SELECT * FROM genres ORDER BY id ASC').fetchall()]
     bans = [dict(row) for row in conn.execute('SELECT * FROM bans').fetchall()]
+    groups = [dict(row) for row in conn.execute('SELECT * FROM groups ORDER BY id DESC').fetchall()]
+    group_members = [dict(row) for row in conn.execute('SELECT * FROM group_members').fetchall()]
     posts = [dict(row) for row in conn.execute('''
-        SELECT posts.*, books.title AS book_title, books.color AS book_color
-        FROM posts LEFT JOIN books ON posts.book_id = books.id
+        SELECT posts.*, books.title AS book_title, books.color AS book_color, groups.name AS group_name
+        FROM posts
+        LEFT JOIN books ON posts.book_id = books.id
+        LEFT JOIN groups ON posts.group_id = groups.id
         ORDER BY posts.id DESC
     ''').fetchall()]
     conn.close()
-    return jsonify({'books': books, 'channels': channels, 'genres': genres, 'posts': posts, 'bans': bans})
-
-
+    return jsonify({
+        'books': books, 'channels': channels, 'genres': genres,
+        'posts': posts, 'bans': bans, 'groups': groups, 'group_members': group_members
+    })
 @app.route('/api/books', methods=['POST'])
 def api_add_book():
     title = request.form.get('title')
@@ -249,9 +254,53 @@ def api_add_post():
     now = datetime.now().strftime('Сегодня, %H:%M')
     conn = get_db()
     conn.execute('''
-        INSERT INTO posts (user_name, user_role, book_id, content, likes, created_at)
-        VALUES (?, ?, ?, ?, 0, ?)
-    ''', (data['user_name'], data['user_role'], data.get('book_id') or None, data['content'], now))
+        INSERT INTO posts (user_name, user_role, book_id, group_id, content, likes, created_at)
+        VALUES (?, ?, ?, ?, ?, 0, ?)
+    ''', (data['user_name'], data['user_role'], data.get('book_id') or None, data.get('group_id') or None, data['content'], now))
+    conn.commit()
+    conn.close()
+    return jsonify({'status': 'ok'})
+
+
+@app.route('/api/groups', methods=['POST'])
+def api_create_group():
+    data = request.json or {}
+    name = data.get('name', '').strip()
+    description = data.get('description', '').strip()
+    creator = data.get('creator', '').strip()
+    color = data.get('color', '#d97706').strip()
+    if not name or not creator:
+        return jsonify({'status': 'error', 'reason': 'Укажите название сообщества'}), 400
+
+    now = datetime.now().strftime('%d.%m.%Y')
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute(
+        'INSERT INTO groups (name, description, creator, color, created_at) VALUES (?, ?, ?, ?, ?)',
+        (name, description, creator, color, now)
+    )
+    group_id = cur.lastrowid
+    cur.execute('INSERT INTO group_members (group_id, user_name) VALUES (?, ?)', (group_id, creator))
+    conn.commit()
+    conn.close()
+    return jsonify({'status': 'ok', 'group_id': group_id})
+
+
+@app.route('/api/groups/<int:group_id>/subscribe', methods=['POST'])
+def api_toggle_group_sub(group_id):
+    data = request.json or {}
+    user_name = data.get('user_name', '').strip()
+    if not user_name:
+        return jsonify({'status': 'error', 'reason': 'Требуется вход'}), 401
+
+    conn = get_db()
+    existing = conn.execute(
+        'SELECT id FROM group_members WHERE group_id = ? AND user_name = ?', (group_id, user_name)
+    ).fetchone()
+    if existing:
+        conn.execute('DELETE FROM group_members WHERE id = ?', (existing['id'],))
+    else:
+        conn.execute('INSERT INTO group_members (group_id, user_name) VALUES (?, ?)', (group_id, user_name))
     conn.commit()
     conn.close()
     return jsonify({'status': 'ok'})

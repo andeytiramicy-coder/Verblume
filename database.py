@@ -106,12 +106,33 @@ def init_db():
     # === ВСТАВЛЯТЬ СЮДА (с отступом в 4 пробела) ===
     for col_sql in [
         "ALTER TABLE users ADD COLUMN statuses TEXT DEFAULT '👤 Читатель'",
-        "ALTER TABLE users ADD COLUMN bio TEXT DEFAULT ''"
+        "ALTER TABLE users ADD COLUMN bio TEXT DEFAULT ''",
+        "ALTER TABLE posts ADD COLUMN group_id INTEGER"
     ]:
         try:
             cur.execute(col_sql)
         except sqlite3.OperationalError:
             pass
+
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS groups (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            description TEXT DEFAULT '',
+            creator TEXT NOT NULL,
+            color TEXT DEFAULT '#d97706',
+            created_at TEXT NOT NULL
+        )
+    ''')
+
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS group_members (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            group_id INTEGER NOT NULL,
+            user_name TEXT NOT NULL
+        )
+    ''')
+
     cur.execute('''
         CREATE TABLE IF NOT EXISTS chapters (
             id INTEGER PRIMARY KEY AUTOINCREMENT,

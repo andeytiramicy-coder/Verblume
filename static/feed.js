@@ -64,6 +64,11 @@ function renderFeed() {
           ${user.isAdmin ? `<button class="btn danger" style="display:inline-flex; align-items:center; gap:4px;" onclick="adminDeleteItem('post', ${post.id})">${UI_ICONS.trash}<span>Удалить</span></button>` : ''}
         </div>
       </div>
+      ${post.group_name ? `
+        <div style="margin-bottom: 6px;">
+          <span class="role-tag" style="cursor: pointer;" onclick="openCommunityPage('group', ${post.group_id})">👥 ${post.group_name}</span>
+        </div>
+      ` : ''}
       <p>${post.content}</p>
       ${post.book_title ? `
         <div class="attached-book-pill" style="background: ${post.book_color}33; border: 1px solid ${post.book_color}"
@@ -116,7 +121,9 @@ function renderShorts() {
       ` : ''}
       <div class="tiktok-content">
         <div class="tiktok-top-tags">
-          <span class="role-tag">${book.genre}</span>
+          ${book.genre.split(',').map(g => g.trim()).filter(Boolean).map(g => `
+            <span class="role-tag" style="cursor: pointer; text-decoration: underline dotted;" title="Перейти на страницу жанра и подписаться" onclick="openCommunityPage('genre', '${g}')">${g}</span>
+          `).join('')}
           <span class="role-tag" style="display:inline-flex; align-items:center; gap:5px;">${UI_ICONS.book}<span>${book.chars_count.toLocaleString('ru-RU')} зн.</span></span>
           ${book.video_file ? `<span class="role-tag" style="display:inline-flex; align-items:center; gap:5px;">${UI_ICONS.volume}<span>Клик по видео = звук</span></span>` : ''}
         </div>
@@ -191,7 +198,26 @@ function renderSavedBooks() {
 }
 
 function renderRightWidgets() {
+  const groupsBox = document.getElementById('trendingGroups');
+  if (groupsBox) {
+    groupsBox.innerHTML = '';
+    const groups = appData.groups || [];
+    if (groups.length === 0) {
+      groupsBox.innerHTML = '<span class="muted-text" style="font-size: 12px;">Пока нет групп. Создайте первую!</span>';
+    } else {
+      groups.forEach(g => {
+        const count = (appData.group_members || []).filter(m => m.group_id === g.id).length;
+        const div = document.createElement('div');
+        div.className = 'trending-item';
+        div.innerHTML = `<strong>👥 ${g.name}</strong><span class="muted-text">${count} уч.</span>`;
+        div.onclick = () => openCommunityPage('group', g.id);
+        groupsBox.appendChild(div);
+      });
+    }
+  }
+
   const clubs = document.getElementById('trendingClubs');
+
   if (clubs) {
     clubs.innerHTML = '';
     appData.books.forEach(b => {
@@ -370,6 +396,159 @@ async function submitPostComment(postId) {
     body: JSON.stringify({ user_name: user.name, text })
   });
   if (res.ok) { input.value = ''; await loadPostComments(postId); }
+}
+
+// === СООБЩЕСТВА ПОЛЬЗОВАТЕЛЕЙ И СТРАНИЦЫ ЖАНРОВ ===
+let currentCommunity = null; // { type: 'group' | 'genre', id: number | string }
+
+function openCreateGroupModal() {
+  if (!requireAuth()) return;
+  document.getElementById('createGroupModal')?.classList.remove('hidden');
+}
+
+function closeCreateGroupModal() {
+  document.getElementById('createGroupModal')?.classList.add('hidden');
+}
+
+function openCommunityPage(type, idOrName) {
+  currentCommunity = { type, id: idOrName };
+  switchView('community');
+  renderCommunityPage();
+}
+
+async function toggleCommunitySubscribe() {
+  if (!requireAuth() || !currentCommunity) return;
+  const user = getCurrentUser();
+
+  if (currentCommunity.type === 'group') {
+    await fetch(`/api/groups/${currentCommunity.id}/subscribe`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user_name: user.name })
+    });
+    await loadAllData();
+    renderCommunityPage();
+  } else {
+    let favGenres = JSON.parse(localStorage.getItem('verblume_fav_genres') || '[]');
+    const gName = String(currentCommunity.id);
+    favGenres = favGenres.includes(gName) ? favGenres.filter(x => x !== gName) : [...favGenres, gName];
+    localStorage.setItem('verblume_fav_genres', JSON.stringify(favGenres));
+    renderCommunityPage();
+  }
+}
+
+function renderCommunityPage() {
+  if (!currentCommunity) return;
+  const user = getCurrentUser();
+  const avatarEl = document.getElementById('communityAvatar');
+  const titleEl = document.getElementById('communityTitle');
+  const badgeEl = document.getElementById('communityTypeBadge');
+  const descEl = document.getElementById('communityDesc');
+  const statsEl = document.getElementById('communityStats');
+  const actionsEl = document.getElementById('communityActions');
+  const postForm = document.getElementById('communityPostForm');
+  const booksSection = document.getElementById('communityBooksSection');
+  const booksList = document.getElementById('communityBooksList');
+  const wallEl = document.getElementById('communityWall');
+
+  if (currentCommunity.type === 'group') {
+    const group = (appData.groups || []).find(g => g.id === Number(currentCommunity.id));
+    if (!group) return;
+
+    const members = (appData.group_members || []).filter(m => m.group_id === group.id);
+    const isMember = members.some(m => m.user_name === user.name);
+
+    avatarEl.textContent = group.name.charAt(0).toUpperCase();
+    avatarEl.style.background = group.color || 'var(--accent)';
+    titleEl.textContent = group.name;
+    badgeEl.textContent = 'Сообщество';
+    descEl.textContent = group.description || 'Открытое книжное сообщество читателей и авторов.';
+    statsEl.textContent = `Участников: ${members.length} • Создатель: ${group.creator}`;
+
+    actionsEl.innerHTML = `
+      <button type="button" class="btn ${isMember ? 'secondary' : 'primary'}" onclick="toggleCommunitySubscribe()">
+        ${isMember ? '✓ Вы подписаны' : '+ Подписаться'}
+      </button>
+    `;
+
+    postForm.classList.toggle('hidden', !isMember);
+    booksSection.classList.add('hidden');
+
+    const groupPosts = appData.posts.filter(p => Number(p.group_id) === group.id);
+    wallEl.innerHTML = groupPosts.length === 0
+      ? `<div class="card"><p class="muted-text">На стене сообщества пока нет записей. Будьте первым!</p></div>`
+      : groupPosts.map(post => `
+          <div class="card">
+            <div class="post-header">
+              <strong style="cursor:pointer;" onclick="openAuthorSite('${post.user_name}')">${post.user_name}</strong>
+              <span class="muted-text">${post.created_at}</span>
+            </div>
+            <p style="white-space: pre-line;">${post.content}</p>
+            <div class="post-actions">
+              <button class="btn secondary" style="display:inline-flex; align-items:center; gap:6px;" onclick="likeItem('post', ${post.id}).then(renderCommunityPage)">
+                ${UI_ICONS.heart}<span>${post.likes}</span>
+              </button>
+            </div>
+          </div>
+        `).join('');
+  } else {
+    // Страница жанра (при клике на жанр под книгой)
+    const genreName = String(currentCommunity.id);
+    const genreObj = (appData.genres || []).find(g => g.name.toLowerCase() === genreName.toLowerCase());
+    const favGenres = JSON.parse(localStorage.getItem('verblume_fav_genres') || '[]');
+    const isSub = favGenres.includes(genreName);
+
+    const genreBooks = appData.books.filter(b => b.genre.toLowerCase().includes(genreName.toLowerCase()));
+    const genreBookIds = new Set(genreBooks.map(b => b.id));
+    const genrePosts = appData.posts.filter(p => (p.book_id && genreBookIds.has(Number(p.book_id))) || p.content.toLowerCase().includes(genreName.toLowerCase()));
+
+    avatarEl.textContent = genreObj?.icon || '📚';
+    avatarEl.style.background = 'var(--bg-hover)';
+    titleEl.textContent = genreName;
+    badgeEl.textContent = 'Жанр';
+    descEl.textContent = genreObj?.description || `Подборка книг, обсуждений и отзывов в жанре «${genreName}».`;
+    statsEl.textContent = `Книг в жанре: ${genreBooks.length}`;
+
+    actionsEl.innerHTML = `
+      <button type="button" class="btn ${isSub ? 'secondary' : 'primary'}" onclick="toggleCommunitySubscribe()">
+        ${isSub ? '✓ Вы подписаны на жанр' : '+ Подписаться на жанр'}
+      </button>
+    `;
+
+    postForm.classList.add('hidden');
+
+    if (genreBooks.length > 0) {
+      booksSection.classList.remove('hidden');
+      booksList.innerHTML = genreBooks.map(b => `
+        <div class="trending-item" style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;" onclick="openBookChat(${b.id})">
+          <div style="display:flex; align-items:center; gap:8px;">
+            ${UI_ICONS.book}
+            <div><strong>${b.title}</strong><div class="muted-text" style="font-size:12px;">Автор: ${b.author} • ${b.chars_count.toLocaleString('ru-RU')} зн.</div></div>
+          </div>
+          <span class="muted-text">Открыть клуб →</span>
+        </div>
+      `).join('');
+    } else {
+      booksSection.classList.add('hidden');
+    }
+
+    wallEl.innerHTML = genrePosts.length === 0
+      ? `<div class="card"><p class="muted-text">Постов по этому жанру пока нет.</p></div>`
+      : genrePosts.map(post => `
+          <div class="card">
+            <div class="post-header">
+              <strong style="cursor:pointer;" onclick="openAuthorSite('${post.user_name}')">${post.user_name}</strong>
+              <span class="muted-text">${post.created_at}</span>
+            </div>
+            <p style="white-space: pre-line;">${post.content}</p>
+            <div class="post-actions">
+              <button class="btn secondary" style="display:inline-flex; align-items:center; gap:6px;" onclick="likeItem('post', ${post.id}).then(renderCommunityPage)">
+                ${UI_ICONS.heart}<span>${post.likes}</span>
+              </button>
+            </div>
+          </div>
+        `).join('');
+  }
 }
 
 // === УПРАВЛЕНИЕ БЛОГОМ В СТУДИИ АВТОРА ===
