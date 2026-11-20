@@ -317,5 +317,31 @@ def api_like(item_type, item_id):
     conn.close()
     return jsonify({'status': 'ok'})
 
+
+@app.route('/api/unread_info', methods=['GET'])
+def api_unread_info():
+    user = request.args.get('user', '').strip()
+    last_id = int(request.args.get('last_id', 0))
+    conn = get_db()
+
+    # Находим максимальный ID сообщения в базе
+    max_row = conn.execute('SELECT MAX(id) as max_id FROM messages').fetchone()
+    max_id = max_row['max_id'] or 0
+
+    # Если пользователь зашел впервые (last_id == 0), считаем текущие сообщения уже просмотренными
+    if last_id == 0:
+        conn.close()
+        return jsonify({'unread': 0, 'max_id': max_id})
+
+    # Считаем новые сообщения (id > last_id), которые написал НЕ текущий пользователь
+    unread_row = conn.execute(
+        'SELECT COUNT(*) as cnt FROM messages WHERE id > ? AND sender != ?',
+        (last_id, user)
+    ).fetchone()
+    conn.close()
+
+    return jsonify({'unread': unread_row['cnt'], 'max_id': max_id})
+
+
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000)

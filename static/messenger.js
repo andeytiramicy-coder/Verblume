@@ -80,10 +80,14 @@ function renderChatList() {
   }
 }
 
-async function selectChat(chatObj) {
+
+  async function selectChat(chatObj) {
   appData.activeChat = chatObj;
-  document.getElementById('unreadBadge').classList.add('hidden');
+  markAllAsRead(); // Сбрасываем уведомления при открытии чата
   renderChatList();
+  // ... дальше ваш остальной код функции без изменений
+
+  document.getElementById('unreadBadge').classList.add('hidden');
 
   document.getElementById('activeChatTitle').textContent = chatObj.title;
   document.getElementById('activeChatSubtitle').textContent = chatObj.subtitle;
@@ -233,3 +237,46 @@ function openBookChat(bookId) {
     });
   }
 }
+let latestServerMsgId = 0;
+
+function markAllAsRead() {
+  if (latestServerMsgId > 0) {
+    localStorage.setItem('verblume_last_seen_id', String(latestServerMsgId));
+  }
+  const badge = document.getElementById('unreadBadge');
+  if (badge) {
+    badge.textContent = '0';
+    badge.classList.add('hidden');
+  }
+}
+
+async function checkNewNotifications() {
+  try {
+    const user = getCurrentUser();
+    const userName = user ? user.name : '';
+    const lastSeenId = Number(localStorage.getItem('verblume_last_seen_id') || 0);
+
+    const res = await fetch(`/api/unread_info?user=${encodeURIComponent(userName)}&last_id=${lastSeenId}`);
+    const data = await res.json();
+
+    latestServerMsgId = data.max_id;
+
+    if (lastSeenId === 0 && latestServerMsgId > 0) {
+      localStorage.setItem('verblume_last_seen_id', String(latestServerMsgId));
+      return;
+    }
+
+    const badge = document.getElementById('unreadBadge');
+    if (!badge) return;
+
+    if (data.unread > 0) {
+      badge.textContent = data.unread;
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  } catch (e) {}
+}
+
+checkNewNotifications();
+setInterval(checkNewNotifications, 3000);
