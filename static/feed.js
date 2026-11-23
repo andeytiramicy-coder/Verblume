@@ -28,17 +28,159 @@ function formatStatusBadge(rawStatus) {
   return `<span class="status-mini-badge" style="display:inline-flex; align-items:center; gap:5px;">${icon}<span>${cleanLabel}</span></span>`;
 }
 
+let activeFeedFilter = 'all';
+
+function setFeedFilter(filterName) {
+  activeFeedFilter = filterName;
+  document.querySelectorAll('.feed-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.feedFilter === filterName);
+  });
+  renderFeed();
+}
+
+function expandPostCreator() {
+  if (!requireAuth()) return;
+  const form = document.getElementById('newPostForm');
+  if (!form) return;
+  form.classList.remove('is-collapsed');
+  document.getElementById('postContent')?.focus();
+}
+
+function collapsePostCreator() {
+  document.getElementById('newPostForm')?.classList.add('is-collapsed');
+}
+
+let selectedHomeGenre = 'all';
+
+function selectHomeGenre(genreName) {
+  selectedHomeGenre = genreName;
+  renderHomeShowcase();
+}
+
+function renderBookCardHTML(b, extraBadge = '') {
+  const mainGenre = (b.genre || '').split(',')[0].trim();
+  return `
+    <div class="home-book-card" onclick="openBookPage(${b.id})">
+      <div class="home-book-cover" style="background: linear-gradient(155deg, ${b.color || '#e67700'} 0%, #0f172a 92%);">
+        ${b.video_file ? `<video src="/static/videos/${b.video_file}" muted loop playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.55;z-index:0;"></video>` : ''}
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
+          <span style="font-size:10px; background:rgba(0,0,0,0.55); padding:2px 6px; border-radius:6px; max-width:95px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+            ${mainGenre}
+          </span>
+          ${extraBadge ? `<span style="font-size:10px; background:var(--accent); color:#fff; padding:2px 6px; border-radius:6px; font-weight:600;">${extraBadge}</span>` : ''}
+        </div>
+        <div>
+          <div style="font-size:13px; font-weight:700; line-height:1.2; margin-bottom:3px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">
+            ${b.title}
+          </div>
+          <div style="font-size:10.5px; opacity:0.85;">${((b.chars_count || 0) / 1000).toFixed(0)} тыс. зн.</div>
+        </div>
+      </div>
+      <div class="home-book-meta">
+        <div class="home-book-title">${b.title}</div>
+        <div class="muted-text" style="font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${b.author}</div>
+        <div style="display:flex; align-items:center; gap:8px; margin-top:4px; font-size:11px; color:var(--text-muted);">
+          <span style="display:inline-flex; align-items:center; gap:3px;">${UI_ICONS.heart} ${b.likes || 0}</span>
+          <span>• ${b.chapters_count || 1} гл.</span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderShelfSection(title, subtitle, booksList, isGrid = false, badgeFn = null) {
+  if (!booksList.length) return '';
+  return `
+    <div class="home-shelf-block">
+      <div class="home-shelf-head">
+        <div>
+          <h3>${title}</h3>
+          ${subtitle ? `<span class="muted-text" style="font-size:12px;">${subtitle}</span>` : ''}
+        </div>
+        <span class="muted-text" style="font-size:12px;">${booksList.length} кн.</span>
+      </div>
+      <div class="home-shelf-row${isGrid ? ' is-grid' : ''}">
+        ${booksList.map((b, idx) => renderBookCardHTML(b, badgeFn ? badgeFn(b, idx) : '')).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderHomeShowcase() {
+  const pillsBox = document.getElementById('homeGenrePills');
+  const sectionsBox = document.getElementById('homeBookSections');
+  if (!pillsBox || !sectionsBox) return;
+
+  const allBooks = appData.books || [];
+  const query = (document.getElementById('globalSearchInput')?.value || '').trim().toLowerCase();
+
+  const genreSet = new Set((appData.genres || []).map(g => g.name));
+  allBooks.forEach(b => (b.genre || '').split(',').map(s => s.trim()).filter(Boolean).forEach(g => genreSet.add(g)));
+  const genres = ['all', ...Array.from(genreSet)];
+
+  pillsBox.innerHTML = genres.map(g => `
+    <button type="button" class="home-genre-pill ${selectedHomeGenre === g ? 'active' : ''}" onclick="selectHomeGenre('${g}')">
+      ${g === 'all' ? 'Все жанры' : g}
+    </button>
+  `).join('');
+
+  if (query) {
+    const searched = allBooks.filter(b =>
+      b.title.toLowerCase().includes(query) ||
+      b.author.toLowerCase().includes(query) ||
+      b.genre.toLowerCase().includes(query) ||
+      (b.description && b.description.toLowerCase().includes(query))
+    );
+    sectionsBox.innerHTML = searched.length
+      ? renderShelfSection(`Найденные книги по запросу «${query}»`, '', searched, true)
+      : `<div class="card" style="margin-bottom:16px;"><p class="muted-text" style="margin:0;">По запросу «${query}» книг не найдено.</p></div>`;
+    return;
+  }
+
+  if (selectedHomeGenre !== 'all') {
+    const byGenre = allBooks.filter(b => (b.genre || '').toLowerCase().includes(selectedHomeGenre.toLowerCase()));
+    sectionsBox.innerHTML = byGenre.length
+      ? renderShelfSection(`Жанр: ${selectedHomeGenre}`, 'Все произведения выбранной категории', byGenre, true)
+      : `<div class="card" style="margin-bottom:16px;"><p class="muted-text" style="margin:0;">В жанре «${selectedHomeGenre}» пока нет книг.</p></div>`;
+    return;
+  }
+
+  const topBooks = [...allBooks].sort((a, b) => (b.likes || 0) - (a.likes || 0)).slice(0, 10);
+  const newBooks = [...allBooks].sort((a, b) => b.id - a.id).slice(0, 10);
+  const updatedBooks = [...allBooks].sort((a, b) => (b.last_chapter_id || b.id) - (a.last_chapter_id || a.id)).slice(0, 10);
+  const bigBooks = [...allBooks].sort((a, b) => (b.chars_count || 0) - (a.chars_count || 0)).slice(0, 10);
+
+  sectionsBox.innerHTML =
+    renderShelfSection('Топ книг', 'Самые популярные среди читателей', topBooks, false, (b, i) => `#${i + 1}`) +
+    renderShelfSection('Новинки', 'Свежие истории на платформе', newBooks, false, () => 'NEW') +
+    renderShelfSection('Недавно обновлённые', 'Книги со свежими главами', updatedBooks, false) +
+    renderShelfSection('Крупные романы', 'Для долгого погружения', bigBooks, false);
+}
+
 function renderFeed() {
+  renderHomeShowcase();
+
   const query = document.getElementById('globalSearchInput').value.toLowerCase();
   const list = document.getElementById('feedList');
   list.innerHTML = '';
   const user = getCurrentUser();
 
-  const filtered = appData.posts.filter(p =>
-    p.content.toLowerCase().includes(query) ||
-    p.user_name.toLowerCase().includes(query) ||
-    (p.book_title && p.book_title.toLowerCase().includes(query))
-  );
+  const filtered = appData.posts.filter(p => {
+    const matchesSearch =
+      p.content.toLowerCase().includes(query) ||
+      p.user_name.toLowerCase().includes(query) ||
+      (p.book_title && p.book_title.toLowerCase().includes(query));
+
+    if (!matchesSearch) return false;
+    if (activeFeedFilter === 'books') return Boolean(p.book_id);
+    if (activeFeedFilter === 'groups') return Boolean(p.group_id);
+    return true;
+  });
+
+  if (!filtered.length) {
+    list.innerHTML = '<div class="card"><p class="muted-text" style="margin:0;">В этой вкладке пока нет записей.</p></div>';
+    return;
+  }
 
   filtered.forEach(post => {
     const authorProfile = (appData.users || []).find(u => u.username === post.user_name);

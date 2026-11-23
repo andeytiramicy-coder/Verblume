@@ -304,8 +304,55 @@
       </section>
 
 
-      <!-- ЭКРАН 1: ЛЕНТА -->
+      <!-- ЭКРАН 1: ГЛАВНАЯ СТРАНИЦА (ВИТРИНА КНИГ + ЛЕНТА) -->
       <section id="view-feed" class="view active">
+        <!-- 1. Поисковая строка -->
+        <div class="top-search-bar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="globalSearchInput" placeholder="Поиск книг по названию, жанру, автору или цитатам...">
+        </div>
+
+        <!-- 2. Выбор категории жанра (сразу показывает книги жанра) -->
+        <div id="homeGenrePills" class="home-genre-pills"></div>
+
+        <!-- 3. Горизонтальные книжные полки (Топы, Новинки, Обновлённые, Крупные) -->
+        <div id="homeBookSections"></div>
+
+        <!-- 4. Разделитель и социальная лента ниже -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin: 22px 0 10px; padding: 0 2px;">
+          <h3 style="margin: 0;">Лента обсуждений и блогов</h3>
+        </div>
+
+        <form id="newPostForm" class="card post-creator is-collapsed">
+          <div class="post-creator-trigger" onclick="expandPostCreator()">
+            <span class="muted-text" style="font-size: 13.5px;">Поделиться цитатой, отзывом или мыслью о книге...</span>
+            <span class="btn primary" style="padding: 5px 12px; font-size: 12px;">Написать</span>
+          </div>
+          <div class="post-creator-expanded">
+            <textarea id="postContent" rows="3" placeholder="Напишите текст поста или вставьте любимую цитату..." required></textarea>
+            <div class="post-creator-footer">
+              <select id="postBookSelect">
+                <option value="">Без привязки к книге</option>
+              </select>
+              <div style="display: flex; gap: 8px;">
+                <button type="button" class="btn secondary" onclick="collapsePostCreator()">Свернуть</button>
+                <button type="submit" class="btn primary">Опубликовать</button>
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <div class="feed-filter-tabs">
+          <button type="button" class="feed-tab active" data-feed-filter="all" onclick="setFeedFilter('all')">Вся лента</button>
+          <button type="button" class="feed-tab" data-feed-filter="books" onclick="setFeedFilter('books')">С книгами</button>
+          <button type="button" class="feed-tab" data-feed-filter="groups" onclick="setFeedFilter('groups')">Сообщества</button>
+        </div>
+
+        <div id="feedList" class="feed-list"></div>
+      </section>
         <div class="top-search-bar">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2">
             <circle cx="11" cy="11" r="8"></circle>
@@ -314,22 +361,41 @@
           <input type="text" id="globalSearchInput" placeholder="Поиск книг, цитат, постов и авторов...">
         </div>
 
-        <div class="onboarding-banner" id="onboardingBanner">
-          <div>
-            <strong>💡 Как устроен Verblume:</strong> Смотри ленту и шортсы свободно! Чтобы писать в чатах, ставить лайки или выкладывать книги — войди по почте.
+        <!-- Горизонтальная витрина книг -->
+        <div class="feed-showcase-wrap">
+          <div class="feed-showcase-header">
+            <span style="font-size: 13px; font-weight: 600; color: var(--text-muted);">Книжная витрина</span>
+            <button type="button" class="btn secondary" style="padding: 3px 10px; font-size: 11.5px;" onclick="switchView('shorts')">Все в шортсах →</button>
           </div>
-          <button class="close-banner" id="closeBannerBtn">✕</button>
+          <div id="feedBooksShelf" class="feed-books-shelf"></div>
         </div>
 
-        <form id="newPostForm" class="card post-creator">
-          <textarea id="postContent" rows="2" placeholder="Поделитесь цитатой, отзывом или мыслью о книге..." required></textarea>
-          <div class="post-creator-footer">
-            <select id="postBookSelect">
-              <option value="">Без привязки к книге</option>
-            </select>
-            <button type="submit" class="btn primary">Опубликовать</button>
+        <!-- Компактная сворачиваемая форма поста -->
+        <form id="newPostForm" class="card post-creator is-collapsed">
+          <div class="post-creator-trigger" onclick="expandPostCreator()">
+            <span class="muted-text" style="font-size: 13.5px;">Поделиться цитатой, отзывом или мыслью о книге...</span>
+            <span class="btn primary" style="padding: 5px 12px; font-size: 12px;">Написать</span>
+          </div>
+          <div class="post-creator-expanded">
+            <textarea id="postContent" rows="3" placeholder="Напишите текст поста или вставьте любимую цитату..." required></textarea>
+            <div class="post-creator-footer">
+              <select id="postBookSelect">
+                <option value="">Без привязки к книге</option>
+              </select>
+              <div style="display: flex; gap: 8px;">
+                <button type="button" class="btn secondary" onclick="collapsePostCreator()">Свернуть</button>
+                <button type="submit" class="btn primary">Опубликовать</button>
+              </div>
+            </div>
           </div>
         </form>
+
+        <!-- Фильтры-вкладки ленты -->
+        <div class="feed-filter-tabs">
+          <button type="button" class="feed-tab active" data-feed-filter="all" onclick="setFeedFilter('all')">Вся лента</button>
+          <button type="button" class="feed-tab" data-feed-filter="books" onclick="setFeedFilter('books')">С книгами</button>
+          <button type="button" class="feed-tab" data-feed-filter="groups" onclick="setFeedFilter('groups')">Сообщества</button>
+        </div>
 
         <div id="feedList" class="feed-list"></div>
       </section>
@@ -339,24 +405,37 @@
         <div id="shortsList" class="shorts-grid"></div>
       </section>
 
-      <!-- ЭКРАН 3: МЕССЕНДЖЕР -->
+      <!-- ЭКРАН 3: МЕССЕНДЖЕР (В СТИЛЕ TELEGRAM) -->
       <section id="view-messenger" class="view messenger-view">
-        <div class="messenger-box">
+        <div class="messenger-box" id="tgMessengerBox">
           <div class="chat-sidebar">
-            <div class="chat-tabs">
-              <button class="chat-tab active" data-tab="all">Все</button>
-              <button class="chat-tab" data-tab="books">Книги</button>
-              <button class="chat-tab" data-tab="genres">Жанры</button>
-              <button class="chat-tab" data-tab="dm">Личные</button>
+            <div class="tg-sidebar-top">
+              <div class="tg-search-wrap">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="tgChatSearch" placeholder="Поиск чатов и книг..." oninput="renderChatList()">
+              </div>
+              <div class="chat-tabs">
+                <button class="chat-tab active" data-tab="all">Все</button>
+                <button class="chat-tab" data-tab="books">Книги</button>
+                <button class="chat-tab" data-tab="genres">Гильдии</button>
+                <button class="chat-tab" data-tab="dm">Личные</button>
+              </div>
             </div>
             <div id="chatList" class="chat-list"></div>
           </div>
 
           <div class="chat-window">
             <div class="chat-header" id="chatHeader">
-              <div>
-                <h3 id="activeChatTitle">Выберите чат слева</h3>
-                <span id="activeChatSubtitle" class="chat-subtitle"></span>
+              <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+                <button type="button" class="tg-back-btn" onclick="closeMobileChat()" title="К списку чатов">←</button>
+                <div class="tg-chat-avatar" id="activeChatAvatar" style="background: var(--bg-hover); color: var(--text-muted);">💬</div>
+                <div style="min-width: 0;">
+                  <h3 id="activeChatTitle" style="font-size: 15px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Выберите чат</h3>
+                  <span id="activeChatSubtitle" class="chat-subtitle" style="display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Нажмите на диалог слева</span>
+                </div>
               </div>
               <div id="chatHeaderControls" class="chat-controls"></div>
             </div>
@@ -812,7 +891,8 @@
     </div>
 
     <!-- 2.5D-КОТИК БЛУМ (АНИМИРОВАННЫЙ ПЕРСОНАЖ) -->
-    <div id="cat3dBtn" class="mascot-25d-stage" onclick="onMascot3dClick()" title="Погладь меня или нажми, чтобы спросить! Мяу!">
+    <div id="cat3dBtn" class="mascot-25d-stage" style="position: relative;" onclick="onMascot3dClick()" title="Погладь меня или нажми, чтобы спросить! Мяу!">
+      <button type="button" class="mascot-mini-close" title="Убрать помощника (вернуть можно в Настройках)" onclick="event.stopPropagation(); hideCatCompletely();">✕</button>
       <svg id="bloom25dSvg" viewBox="0 0 140 140" width="100%" height="100%" style="overflow: visible;">
         <defs>
           <radialGradient id="bFurMain" cx="38%" cy="28%" r="72%">

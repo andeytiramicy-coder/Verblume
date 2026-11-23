@@ -142,7 +142,13 @@ def api_change_password():
 @app.route('/api/init', methods=['GET'])
 def api_init():
     conn = get_db()
-    books = [dict(row) for row in conn.execute('SELECT * FROM books ORDER BY id DESC').fetchall()]
+    books = [dict(row) for row in conn.execute('''
+        SELECT books.*,
+               (SELECT COUNT(*) FROM chapters WHERE chapters.book_id = books.id) AS chapters_count,
+               (SELECT MAX(id) FROM chapters WHERE chapters.book_id = books.id) AS last_chapter_id
+        FROM books
+        ORDER BY books.id DESC
+    ''').fetchall()]
     channels = [dict(row) for row in conn.execute('SELECT * FROM channels ORDER BY id ASC').fetchall()]
     genres = [dict(row) for row in conn.execute('SELECT * FROM genres ORDER BY id ASC').fetchall()]
     bans = [dict(row) for row in conn.execute('SELECT * FROM bans').fetchall()]

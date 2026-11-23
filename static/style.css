@@ -620,85 +620,171 @@ textarea:focus {
   border-color: var(--accent);
 }
 
-/* МЕССЕНДЖЕР */
+/* === МЕССЕНДЖЕР В СТИЛЕ TELEGRAM === */
 .messenger-box {
   display: grid;
-  grid-template-columns: 280px 1fr;
+  grid-template-columns: 320px 1fr;
   height: calc(100vh - 40px);
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 16px;
+  border-radius: 18px;
   overflow: hidden;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
 }
 
 .chat-sidebar {
   border-right: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
+  background: var(--bg-card);
+  min-height: 0;
+}
+
+.tg-sidebar-top {
+  padding: 10px 10px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.tg-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-main);
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  padding: 7px 14px;
+  margin-bottom: 8px;
+  color: var(--text-muted);
+}
+
+.tg-search-wrap:focus-within {
+  border-color: var(--accent);
+}
+
+.tg-search-wrap input {
+  border: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  font-size: 13px;
 }
 
 .chat-tabs {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  border-bottom: 1px solid var(--border-color);
+  gap: 2px;
 }
 
 .chat-tab {
-  padding: 10px 4px;
+  padding: 9px 4px;
   background: transparent;
   border: none;
+  border-bottom: 2.5px solid transparent;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
+  transition: 0.15s;
+}
+
+.chat-tab:hover {
+  color: var(--text-main);
 }
 
 .chat-tab.active {
   color: var(--accent);
-  border-bottom: 2px solid var(--accent);
+  border-bottom-color: var(--accent);
 }
 
 .chat-list {
   overflow-y: auto;
   flex: 1;
+  padding: 6px;
 }
 
 .chat-group-title {
   font-size: 11px;
   text-transform: uppercase;
+  letter-spacing: 0.4px;
   color: var(--text-dim);
-  padding: 10px 12px 4px;
+  padding: 10px 10px 4px;
   font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .chat-item {
-  padding: 10px 14px;
+  padding: 9px 10px;
+  margin-bottom: 2px;
+  border-radius: 12px;
   cursor: pointer;
-  border-bottom: 1px solid rgba(120, 113, 108, 0.2);
-  font-size: 13px;
+  font-size: 13.5px;
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: 10px;
+  transition: background 0.15s ease;
 }
 
-.chat-item:hover,
+.chat-item:hover {
+  background: var(--bg-hover);
+}
+
 .chat-item.active {
-  background: var(--bg-main);
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.chat-item.active .muted-text,
+.chat-item.active svg {
+  color: rgba(255, 255, 255, 0.85) !important;
+  stroke: #ffffff !important;
+}
+
+.tg-chat-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 15px;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--accent), #7c2d12);
+}
+
+.tg-back-btn {
+  display: none;
+  background: var(--bg-hover);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 16px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .chat-window {
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-height: 0;
 }
 
 .chat-header {
-  padding: 14px 18px;
+  padding: 10px 16px;
   border-bottom: 1px solid var(--border-color);
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   background: var(--bg-card);
+  z-index: 2;
 }
 
 .chat-subtitle {
@@ -708,7 +794,8 @@ textarea:focus {
 
 .chat-controls {
   display: flex;
-  gap: 8px;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .genre-filter-bar {
@@ -726,61 +813,125 @@ textarea:focus {
   max-width: 240px;
 }
 
+/* Обои переписки в духе Telegram */
 .messages-list {
   flex: 1;
-  padding: 16px;
+  padding: 16px 18px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  background: var(--bg-main);
+  gap: 6px;
+  background-color: var(--bg-main);
+  background-image: radial-gradient(var(--border-color) 1px, transparent 1px);
+  background-size: 22px 22px;
 }
 
+.tg-msg-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: 82%;
+  align-self: flex-start;
+}
+
+.tg-msg-row.own {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+}
+
+.tg-msg-sender-av {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--bg-hover);
+  border: 1px solid var(--border-color);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Каплевидные пузыри Telegram */
 .msg-bubble {
-  max-width: 78%;
-  padding: 10px 14px;
-  border-radius: 14px;
+  padding: 8px 12px 7px;
+  border-radius: 16px 16px 16px 4px;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  align-self: flex-start;
   font-size: 14px;
+  line-height: 1.45;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+  word-break: break-word;
 }
 
+.tg-msg-row.own .msg-bubble,
 .msg-bubble.own {
-  align-self: flex-end;
+  border-radius: 16px 16px 4px 16px;
   background: var(--accent);
-  border-color: var(--accent-hover);
+  border-color: var(--accent);
   color: #ffffff;
 }
 
-.msg-meta {
+.tg-sender-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 2px;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  font-size: 11px;
-  color: var(--text-muted);
-  margin-bottom: 4px;
+  justify-content: space-between;
+  gap: 8px;
 }
 
-.msg-bubble.own .msg-meta {
-  color: var(--accent-text);
+.tg-msg-body {
+  display: inline;
+}
+
+.tg-msg-time {
+  float: right;
+  margin-left: 10px;
+  margin-top: 4px;
+  font-size: 10.5px;
+  opacity: 0.72;
+  white-space: nowrap;
 }
 
 .genre-book-card {
   margin-top: 8px;
   padding: 10px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--bg-main);
+  color: var(--text-main);
   border-left: 4px solid var(--accent);
 }
 
+/* Нижняя строка ввода как в Telegram */
 .chat-input-bar {
   display: flex;
+  align-items: center;
   gap: 8px;
-  padding: 12px;
+  padding: 10px 14px;
   border-top: 1px solid var(--border-color);
   background: var(--bg-card);
+}
+
+.chat-input-bar input {
+  border-radius: 999px !important;
+  padding: 10px 16px !important;
+  background: var(--bg-main) !important;
+}
+
+.chat-input-bar .send-btn {
+  width: 40px;
+  height: 40px;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .chat-locked-notice {
@@ -788,9 +939,8 @@ textarea:focus {
   text-align: center;
   background: var(--bg-card);
   border-top: 1px solid var(--border-color);
-  color: #f87171;
+  color: var(--text-muted);
   font-size: 13px;
-  font-weight: 500;
 }
 
 .right-panel {
@@ -1907,13 +2057,23 @@ textarea:focus {
 
   .messenger-box {
     grid-template-columns: 1fr;
-    grid-template-rows: 175px 1fr;
     height: calc(100vh - 195px);
+  }
+
+  .messenger-box:not(.chat-active) .chat-window {
+    display: none;
+  }
+
+  .messenger-box.chat-active .chat-sidebar {
+    display: none;
+  }
+
+  .messenger-box.chat-active .tg-back-btn {
+    display: flex;
   }
 
   .chat-sidebar {
     border-right: none;
-    border-bottom: 1px solid var(--border-color);
   }
 
   .more-grid,
@@ -2039,6 +2199,40 @@ textarea:focus {
   0% { opacity: 0.2; transform: translateY(4px); }
   50% { opacity: 1; transform: translateY(-4px); }
   100% { opacity: 0.2; transform: translateY(-10px); }
+}
+
+/* В мессенджере котик автоматически скрывается, чтобы не перекрывать кнопку отправки */
+body[data-view="messenger"] .mascot-widget {
+  display: none !important;
+}
+
+/* Крестик быстрого закрытия прямо над котиком */
+.mascot-mini-close {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.75;
+  z-index: 5;
+  transition: 0.15s;
+}
+
+.mascot-mini-close:hover {
+  opacity: 1;
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
 }
 
 @media (max-width: 768px) {
@@ -2183,6 +2377,252 @@ textarea:focus {
   .mascot-widget:not(.is-touring) .mascot-3d-stage {
     width: 74px;
     height: 74px;
+  }
+}
+
+/* === МОНОЛИТНАЯ ГЛАВНАЯ ЛЕНТА И ВИТРИНА КНИГ === */
+.feed-showcase-wrap {
+  margin-bottom: 14px;
+}
+
+.feed-showcase-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  padding: 0 2px;
+}
+
+.feed-books-shelf {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scroll-snap-type: x mandatory;
+}
+
+.shelf-book-card {
+  flex: 0 0 116px;
+  height: 158px;
+  border-radius: 14px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #ffffff;
+  border: 1px solid var(--border-color);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  scroll-snap-align: start;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.shelf-book-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+}
+
+.shelf-book-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.78) 100%);
+  z-index: 0;
+}
+
+.shelf-book-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Сворачиваемая форма создания поста */
+.post-creator.is-collapsed {
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  cursor: pointer;
+}
+
+.post-creator.is-collapsed .post-creator-expanded {
+  display: none;
+}
+
+.post-creator:not(.is-collapsed) .post-creator-trigger {
+  display: none;
+}
+
+.post-creator-trigger {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Вкладки фильтров ленты */
+.feed-filter-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.feed-tab {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: 0.15s;
+}
+
+.feed-tab:hover {
+  border-color: var(--accent);
+  color: var(--text-main);
+}
+
+.feed-tab.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+/* === ГЛАВНАЯ СТРАНИЦА: ЖАНРЫ И КНИЖНЫЕ ПОЛКИ === */
+.home-genre-pills {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 0 10px;
+  margin-bottom: 10px;
+}
+
+.home-genre-pill {
+  padding: 7px 14px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: 0.15s ease;
+}
+
+.home-genre-pill:hover {
+  border-color: var(--accent);
+}
+
+.home-genre-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.home-shelf-block {
+  margin-bottom: 20px;
+}
+
+.home-shelf-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  padding: 0 2px;
+}
+
+.home-shelf-head h3 {
+  font-size: 16.5px;
+  margin: 0;
+}
+
+.home-shelf-row {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scroll-snap-type: x mandatory;
+}
+
+.home-shelf-row.is-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  overflow-x: visible;
+}
+
+.home-book-card {
+  flex: 0 0 150px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: pointer;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.home-book-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent);
+}
+
+.home-book-cover {
+  height: 190px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #ffffff;
+  position: relative;
+  overflow: hidden;
+}
+
+.home-book-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.82) 100%);
+  z-index: 0;
+}
+
+.home-book-cover > * {
+  position: relative;
+  z-index: 1;
+}
+
+.home-book-meta {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.home-book-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (max-width: 768px) {
+  .home-book-card {
+    flex: 0 0 132px;
+  }
+  .home-book-cover {
+    height: 165px;
+  }
+  .home-shelf-row.is-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 

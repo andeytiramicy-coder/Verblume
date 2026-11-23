@@ -1351,6 +1351,13 @@ function toggleCatSilentQuick() {
   applyCatVisibilitySettings();
 }
 
+function hideCatCompletely() {
+  localStorage.setItem('verblume_cat_hidden', '1');
+  hideMascotBubble();
+  document.getElementById('mascotChatBox')?.classList.add('hidden');
+  applyCatVisibilitySettings();
+}
+
 const MASCOT_TOUR_STEPS = [
   { title: 'Мяу! Я помощник Блум', text: 'Добро пожаловать в Verblume! Я твой гид по сайту и ИИ-соавтор. Давай быстро покажу, где тут всё устроено?' },
   { title: 'Главная лента и Сообщества', text: 'Здесь читатели делятся цитатами, а справа живут Сообщества, Клубы книг и Жанровые гильдии.', view: 'feed' },
