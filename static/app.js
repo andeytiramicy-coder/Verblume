@@ -1534,7 +1534,6 @@ function rewardBloomForReading() {
 }
 
 function onMascot3dClick() {
-  if (catWasDragged) return;
   triggerBloomJump();
   hideMascotBubble();
   if (document.getElementById('mascotWidget')?.classList.contains('is-touring')) return;
