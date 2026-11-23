@@ -1826,11 +1826,31 @@ textarea:focus {
   border: 1px solid var(--accent);
 }
 
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+  touch-action: manipulation;
+}
+
 /* === АДАПТАЦИЯ ПОД ТЕЛЕФОНЫ (МОБИЛЬНАЯ ВЕРСИЯ) === */
 @media (max-width: 768px) {
+  .app-layout,
+  .main-area {
+    width: 100% !important;
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+  }
+
   .app-layout {
     padding-left: 10px !important;
     padding-right: 10px !important;
+  }
+
+  /* Запрет авто-приближения Safari при нажатии на любое поле ввода */
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
   }
 
   .main-area {
