@@ -58,6 +58,11 @@ function updateProfileUI() {
     mobileAdminBtn.classList.toggle('hidden', !(isLogged && appData.currentUser.role === 'admin'));
   }
 
+  const settingsLogout = document.getElementById('settingsLogoutCard');
+  if (settingsLogout) {
+    settingsLogout.classList.toggle('hidden', !isLogged);
+  }
+
   const avatarBox = document.getElementById('userAvatar');
   const guestBox = document.getElementById('guestBox');
   const loggedBox = document.getElementById('loggedUserBox');

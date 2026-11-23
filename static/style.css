@@ -1986,20 +1986,9 @@ html, body {
   }
 
   .sidebar #loggedUserName,
-  .sidebar:not(:hover) #loggedUserName {
-    max-width: 90px !important;
-    font-size: 13px !important;
-    margin: 0 !important;
-    color: var(--text-main) !important;
-  }
-
+  .sidebar:not(:hover) #loggedUserName,
   .sidebar #loggedUserBox .btn {
-    opacity: 1 !important;
-    max-height: none !important;
-    margin: 0 !important;
-    padding: 4px 10px !important;
-    min-width: auto !important;
-    font-size: 11px !important;
+    display: none !important;
   }
 
   /* 2. Нижнее меню навигации: 4 основные вкладки + 5-я «Студия» (если открыта у автора) */
