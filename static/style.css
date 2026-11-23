@@ -664,13 +664,19 @@ textarea:focus {
 /* === МЕССЕНДЖЕР В СТИЛЕ TELEGRAM === */
 .messenger-box {
   display: grid;
-  grid-template-columns: 320px 1fr;
+  grid-template-columns: minmax(250px, 310px) minmax(0, 1fr);
+  width: 100%;
+  max-width: 100%;
   height: calc(100vh - 40px);
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: 18px;
   overflow: hidden;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+}
+
+.chat-window {
+  min-width: 0;
 }
 
 .chat-sidebar {
@@ -1025,13 +1031,8 @@ textarea:focus {
   color: var(--text-muted);
 }
 
-@media (max-width: 1050px) {
-  .app-layout {
-    grid-template-columns: 220px 1fr;
-  }
-  .right-panel {
-    display: none;
-  }
+.main-area {
+  min-width: 0;
 }
 
 .modal-overlay {
