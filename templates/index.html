@@ -38,7 +38,7 @@
           <button class="btn primary" style="width: 100%;" onclick="event.stopPropagation(); openAuthModal()">Войти / Регистрация</button>
         </div>
 
-        <div id="loggedUserBox" class="hidden" onclick="openMyProfile()" style="cursor: pointer; width: 100%;" title="Открыть мой профиль и статусы">
+        <div id="loggedUserBox" class="hidden" onclick="switchView('settings')" style="cursor: pointer; width: 100%;" title="Открыть Настройки и мой аккаунт">
           <div class="avatar-circle" id="userAvatar">?</div>
           <div class="user-label" id="loggedUserRole">Читатель</div>
           <strong id="loggedUserName" style="display: block; margin-bottom: 8px; font-size: 14px;"></strong>
@@ -62,7 +62,7 @@
           <span>Книжные шортсы</span>
         </button>
 
-              <button class="nav-item hidden" id="messengerNavBtn" data-view="messenger" style="display: none;">
+        <button class="nav-item hidden" id="messengerNavBtn" data-view="messenger" style="display: none;">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
           </svg>
@@ -79,28 +79,12 @@
           <span>Студия</span>
         </button>
 
-        <button class="nav-item hidden" id="accountNavBtn" data-view="account" onclick="openMyProfile()" style="display: none;">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-            <circle cx="12" cy="7" r="4"></circle>
-          </svg>
-          <span>Мой аккаунт</span>
-        </button>
-
         <button class="nav-item" data-view="settings">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
           <span>Настройки</span>
-        </button>
-
-        <!-- Секретная вкладка только для Администратора (Создателя) -->
-        <button class="nav-item hidden" id="adminNavBtn" data-view="admin">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-          </svg>
-          <span style="color: #f87171;">Админ-панель</span>
         </button>
       </nav>
     </aside>
@@ -109,7 +93,114 @@
     <!-- 2. ЦЕНТРАЛЬНАЯ ОБЛАСТЬ -->
     <main class="main-area">
       <section id="view-settings" class="view">
-                <div class="card">
+        <!-- МОЙ АККАУНТ И СТАТУСЫ (внутри Настроек) -->
+        <div id="settingsAccountWrapper" class="hidden">
+          <div class="card account-hero-card">
+            <div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap;">
+              <div class="avatar-circle" id="accountBigAvatar" style="width: 72px; height: 72px; font-size: 28px; margin: 0;">?</div>
+              <div style="flex: 1;">
+                <h2 id="accountDisplayName" style="margin: 0;">Гость</h2>
+                <div class="muted-text" id="accountDisplayEmail">Войдите в аккаунт, чтобы настроить профиль</div>
+                <div id="accountActiveBadges" style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>🏷️ Статус аккаунта (можно выбрать несколько)</h3>
+            <p class="muted-text">Ваши статусы видны всем пользователям и открывают дополнительные инструменты:</p>
+
+            <div class="status-selector-grid" id="statusSelectorGrid">
+              <label class="status-option-card">
+                <input type="checkbox" value="👤 Читатель" checked>
+                <div>
+                  <strong>👤 Читатель</strong>
+                  <div class="muted-text" style="font-size: 11px;">Чтение книг, участие в клубах и гильдиях</div>
+                </div>
+              </label>
+
+              <label class="status-option-card">
+                <input type="checkbox" value="✍️ Автор">
+                <div>
+                  <strong>✍️ Автор</strong>
+                  <div class="muted-text" style="font-size: 11px;">Открывает Студию, публикацию книг и управление чатами</div>
+                </div>
+              </label>
+
+              <label class="status-option-card">
+                <input type="checkbox" value="🎬 Книжный блогер">
+                <div>
+                  <strong>🎬 Книжный блогер</strong>
+                  <div class="muted-text" style="font-size: 11px;">Выделенная плашка обзорщика в ленте и рекомендациях</div>
+                </div>
+              </label>
+
+              <label class="status-option-card">
+                <input type="checkbox" value="🧐 Критик">
+                <div>
+                  <strong>🧐 Критик</strong>
+                  <div class="muted-text" style="font-size: 11px;">Значок эксперта-рецензента в обсуждениях и постах</div>
+                </div>
+              </label>
+
+              <label class="status-option-card">
+                <input type="checkbox" value="🎨 Иллюстратор / Комиксист">
+                <div>
+                  <strong>🎨 Иллюстратор / Комиксист</strong>
+                  <div class="muted-text" style="font-size: 11px;">Открывает Студию для публикации комиксов и манги</div>
+                </div>
+              </label>
+
+              <label class="status-option-card">
+                <input type="checkbox" value="📝 Бета-ридер">
+                <div>
+                  <strong>📝 Бета-ридер</strong>
+                  <div class="muted-text" style="font-size: 11px;">Помощь авторам с вычиткой черновиков и сюжета</div>
+                </div>
+              </label>
+            </div>
+
+            <div style="margin-top: 14px;">
+              <label class="muted-text">О себе (показывается при наведении на ваш аккаунт):</label>
+              <textarea id="accountBioInput" rows="2" placeholder="Напишите пару слов о своих любимых жанрах, блоге или книгах..." style="margin-top: 4px;"></textarea>
+            </div>
+
+            <button type="button" class="btn primary" onclick="saveAccountStatuses()" style="margin-top: 12px;">
+              ✅ Сохранить статусы и описание
+            </button>
+          </div>
+
+          <div class="more-grid">
+            <div class="card">
+              <h3>🖼️ Аватарка и никнейм</h3>
+              <form id="updateProfileForm" class="stack-form">
+                <input type="text" id="newUsernameInput" placeholder="Новый никнейм (если хотите сменить)">
+                <label class="muted-text">Фотография аватарки (.jpg, .png):
+                  <input type="file" id="newAvatarInput" accept="image/*" style="margin-top: 4px;">
+                </label>
+                <button type="submit" class="btn primary">Обновить профиль</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3>🔐 Безопасность (Пароль и почта)</h3>
+              <form id="changePasswordForm" class="stack-form">
+                <input type="password" id="oldPassInput" placeholder="Текущий пароль" required>
+                <input type="password" id="newPassInput" placeholder="Новый надёжный пароль" required>
+                <button type="submit" class="btn secondary">Изменить пароль</button>
+              </form>
+
+              <hr style="margin: 16px 0; border: none; border-top: 1px solid var(--border-color);">
+
+              <form id="changeEmailForm" class="stack-form">
+                <input type="email" id="newEmailInput" placeholder="Новая почта (example@mail.ru)" required>
+                <button type="submit" class="btn primary">Сохранить новую почту</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
           <h3>Оформление и темы сайта</h3>
           <p class="muted-text" style="margin-bottom: 12px;">Выберите готовый режим или настройте свой оттенок:</p>
 
@@ -218,6 +309,12 @@
           </div>
         </div>
 
+        <div class="card hidden" id="settingsAdminWrapper" style="border-color: rgba(239, 68, 68, 0.45);">
+          <h3 style="color: #f87171;">🛡️ Панель Администратора (Создателя)</h3>
+          <p class="muted-text">Управление пользователями, предупреждениями модератора и глобальными банами:</p>
+          <div id="adminUsersList" style="margin-top: 14px;"></div>
+        </div>
+
         <div class="card hidden" id="settingsLogoutCard">
           <h3>Учётная запись</h3>
           <p class="muted-text" style="margin-bottom: 12px;">Выйти из текущего профиля на этом устройстве:</p>
@@ -225,119 +322,6 @@
         </div>
 
        </section>
-      <!-- ЭКРАН ПРОФИЛЯ ПОЛЬЗОВАТЕЛЯ -->
-      <section id="view-account" class="view">
-        <div class="card account-hero-card">
-          <div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap;">
-            <div class="avatar-circle" id="accountBigAvatar" style="width: 72px; height: 72px; font-size: 28px; margin: 0;">?</div>
-            <div style="flex: 1;">
-              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-                <h2 id="accountDisplayName" style="margin: 0;">Гость</h2>
-                <button type="button" id="mobileAdminJumpBtn" class="btn secondary hidden" style="font-size: 12px;" onclick="switchView('admin')">Админ-панель</button>
-              </div>
-              <div class="muted-text" id="accountDisplayEmail">Войдите в аккаунт, чтобы настроить профиль</div>
-              <div id="accountActiveBadges" style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Выбор статусов аккаунта -->
-        <div class="card">
-          <h3>🏷️ Статус аккаунта (можно выбрать несколько)</h3>
-          <p class="muted-text">Ваши статусы видны всем пользователям при наведении на профиль и открывают дополнительные инструменты:</p>
-
-          <div class="status-selector-grid" id="statusSelectorGrid">
-            <label class="status-option-card">
-              <input type="checkbox" value="👤 Читатель" checked>
-              <div>
-                <strong>👤 Читатель</strong>
-                <div class="muted-text" style="font-size: 11px;">Чтение книг, участие в клубах и гильдиях</div>
-              </div>
-            </label>
-
-            <label class="status-option-card">
-              <input type="checkbox" value="✍️ Автор">
-              <div>
-                <strong>✍️ Автор</strong>
-                <div class="muted-text" style="font-size: 11px;">Открывает Студию, публикацию книг и управление чатами</div>
-              </div>
-            </label>
-
-            <label class="status-option-card">
-              <input type="checkbox" value="🎬 Книжный блогер">
-              <div>
-                <strong>🎬 Книжный блогер</strong>
-                <div class="muted-text" style="font-size: 11px;">Выделенная плашка обзорщика в ленте и рекомендациях</div>
-              </div>
-            </label>
-
-            <label class="status-option-card">
-              <input type="checkbox" value="🧐 Критик">
-              <div>
-                <strong>🧐 Критик</strong>
-                <div class="muted-text" style="font-size: 11px;">Значок эксперта-рецензента в обсуждениях и постах</div>
-              </div>
-            </label>
-
-            <label class="status-option-card">
-              <input type="checkbox" value="🎨 Иллюстратор / Комиксист">
-              <div>
-                <strong>🎨 Иллюстратор / Комиксист</strong>
-                <div class="muted-text" style="font-size: 11px;">Открывает Студию для публикации комиксов и манги</div>
-              </div>
-            </label>
-
-            <label class="status-option-card">
-              <input type="checkbox" value="📝 Бета-ридер">
-              <div>
-                <strong>📝 Бета-ридер</strong>
-                <div class="muted-text" style="font-size: 11px;">Помощь авторам с вычиткой черновиков и сюжета</div>
-              </div>
-            </label>
-          </div>
-
-          <div style="margin-top: 14px;">
-            <label class="muted-text">О себе (показывается при наведении на ваш аккаунт):</label>
-            <textarea id="accountBioInput" rows="2" placeholder="Напишите пару слов о своих любимых жанрах, блоге или книгах..." style="margin-top: 4px;"></textarea>
-          </div>
-
-          <button type="button" class="btn primary" onclick="saveAccountStatuses()" style="margin-top: 12px;">
-            ✅ Сохранить статусы и описание
-          </button>
-        </div>
-
-        <!-- Настройки профиля и пароля -->
-        <div class="more-grid">
-          <div class="card">
-            <h3>🖼️ Аватарка и никнейм</h3>
-            <form id="updateProfileForm" class="stack-form">
-              <input type="text" id="newUsernameInput" placeholder="Новый никнейм (если хотите сменить)">
-              <label class="muted-text">Фотография аватарки (.jpg, .png):
-                <input type="file" id="newAvatarInput" accept="image/*" style="margin-top: 4px;">
-              </label>
-              <button type="submit" class="btn primary">Обновить профиль</button>
-            </form>
-          </div>
-
-          <div class="card">
-            <h3>🔐 Безопасность (Пароль и почта)</h3>
-            <form id="changePasswordForm" class="stack-form">
-              <input type="password" id="oldPassInput" placeholder="Текущий пароль" required>
-              <input type="password" id="newPassInput" placeholder="Новый надёжный пароль" required>
-              <button type="submit" class="btn secondary">Изменить пароль</button>
-            </form>
-
-            <hr style="margin: 16px 0; border: none; border-top: 1px solid var(--border-color);">
-
-            <form id="changeEmailForm" class="stack-form">
-              <input type="email" id="newEmailInput" placeholder="Новая почта (example@mail.ru)" required>
-              <button type="submit" class="btn primary">Сохранить новую почту</button>
-            </form>
-          </div>
-        </div>
-      </section>
-
-
       <!-- ЭКРАН 1: ГЛАВНАЯ СТРАНИЦА (ВИТРИНА КНИГ + ЛЕНТА) -->
       <section id="view-feed" class="view active">
         <!-- 1. Поисковая строка -->
@@ -727,15 +711,6 @@
         </div>
       </section>
 
-      <!-- ЭКРАН 5: АДМИН-ПАНЕЛЬ (ТОЛЬКО ДЛЯ СОЗДАТЕЛЯ) -->
-      <section id="view-admin" class="view">
-        <div class="card">
-          <h3>🛡️ Панель Администратора (Создателя)</h3>
-          <p class="muted-text">Управление пользователями, предупреждениями робота-модератора и глобальными банами.</p>
-          <div id="adminUsersList" style="margin-top: 16px;"></div>
-        </div>
-      </section>
-
     </main>
 
     <!-- 3. ПРАВАЯ ПАНЕЛЬ -->
@@ -1054,7 +1029,7 @@
       </svg>
     </div>
   </div>
-  <script src="{{ url_for('static', filename='state.js', v='13') }}"></script>
+  <script src="{{ url_for('static', filename='state.js', v='15') }}"></script>
   <script src="{{ url_for('static', filename='feed.js', v='13') }}"></script>
   <script src="{{ url_for('static', filename='messenger.js', v='13') }}"></script>
   <script src="{{ url_for('static', filename='app.js', v='14') }}"></script>

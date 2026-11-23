@@ -47,21 +47,22 @@ function toggleNavView(viewName, isVisible) {
 
 function updateProfileUI() {
   const isLogged = Boolean(appData.currentUser);
+  const isAdmin = isLogged && appData.currentUser.role === 'admin';
   const isMobile = window.innerWidth <= 768;
-  toggleNavView('messenger', isLogged || isMobile);
-  toggleNavView('account', isLogged && !isMobile);
-  toggleNavView('more', isLogged && canAccessStudio());
-  toggleNavView('admin', isLogged && appData.currentUser.role === 'admin' && !isMobile);
 
-  const mobileAdminBtn = document.getElementById('mobileAdminJumpBtn');
-  if (mobileAdminBtn) {
-    mobileAdminBtn.classList.toggle('hidden', !(isLogged && appData.currentUser.role === 'admin'));
-  }
+  toggleNavView('messenger', isLogged || isMobile);
+  toggleNavView('more', isLogged && canAccessStudio());
+
+  // Показываем блок «Мой аккаунт» внутри Настроек всем авторизованным
+  const accWrap = document.getElementById('settingsAccountWrapper');
+  if (accWrap) accWrap.classList.toggle('hidden', !isLogged);
+
+  // Показываем блок «Админ-панель» внутри Настроек строго только Администратору
+  const adminWrap = document.getElementById('settingsAdminWrapper');
+  if (adminWrap) adminWrap.classList.toggle('hidden', !isAdmin);
 
   const settingsLogout = document.getElementById('settingsLogoutCard');
-  if (settingsLogout) {
-    settingsLogout.classList.toggle('hidden', !isLogged);
-  }
+  if (settingsLogout) settingsLogout.classList.toggle('hidden', !isLogged);
 
   const avatarBox = document.getElementById('userAvatar');
   const guestBox = document.getElementById('guestBox');
@@ -152,7 +153,7 @@ function switchView(viewName) {
 
 function openMyProfile() {
   if (!requireAuth()) return;
-  switchView('account');
+  switchView('settings');
   updateProfileUI();
 }
 
