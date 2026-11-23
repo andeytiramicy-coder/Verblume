@@ -47,10 +47,16 @@ function toggleNavView(viewName, isVisible) {
 
 function updateProfileUI() {
   const isLogged = Boolean(appData.currentUser);
-  toggleNavView('messenger', isLogged);
-  toggleNavView('account', isLogged);
+  const isMobile = window.innerWidth <= 768;
+  toggleNavView('messenger', isLogged || isMobile);
+  toggleNavView('account', isLogged && !isMobile);
   toggleNavView('more', isLogged && canAccessStudio());
-  toggleNavView('admin', isLogged && appData.currentUser.role === 'admin');
+  toggleNavView('admin', isLogged && appData.currentUser.role === 'admin' && !isMobile);
+
+  const mobileAdminBtn = document.getElementById('mobileAdminJumpBtn');
+  if (mobileAdminBtn) {
+    mobileAdminBtn.classList.toggle('hidden', !(isLogged && appData.currentUser.role === 'admin'));
+  }
 
   const avatarBox = document.getElementById('userAvatar');
   const guestBox = document.getElementById('guestBox');
@@ -117,8 +123,9 @@ function updateProfileUI() {
 
 function switchView(viewName) {
   const isLogged = Boolean(appData.currentUser);
-  if (!isLogged && ['messenger', 'account', 'more', 'admin'].includes(viewName)) {
-    viewName = 'feed';
+  if (!isLogged && ['account', 'more', 'admin'].includes(viewName)) {
+    openAuthModal();
+    return;
   }
   if (viewName === 'more' && !canAccessStudio()) {
     viewName = 'feed';

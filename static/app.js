@@ -174,16 +174,6 @@ document.addEventListener('DOMContentLoaded', () => {
       list.scrollTop = list.scrollHeight;
       input.value = '';
     }
-
-
-    const data = await res.json();
-    if (!res.ok) {
-      alert(data.reason);
-      return;
-    }
-
-    input.value = '';
-    await loadMessages();
   });
 
     // Публикация новой книги или новой главы из Студии
@@ -391,15 +381,91 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 });
+const SMART_VARS = [
+  '--bg-main', '--bg-card', '--bg-hover', '--border-color',
+  '--text-main', '--text-muted', '--accent', '--accent-hover',
+  '--accent-soft', '--accent-text', '--badge-bg'
+];
+let smartBaseMode = 'dark';
+
+function hexToRgb(hex) {
+  const num = parseInt(hex.replace('#', ''), 16);
+  return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+}
+
+function mixHex(hex1, hex2, weight) {
+  const c1 = hexToRgb(hex1), c2 = hexToRgb(hex2);
+  const r = Math.round(c1.r * (1 - weight) + c2.r * weight);
+  const g = Math.round(c1.g * (1 - weight) + c2.g * weight);
+  const b = Math.round(c1.b * (1 - weight) + c2.b * weight);
+  return `#${[r, g, b].map(x => x.toString(16).padStart(2, '0')).join('')}`;
+}
+
+function setCustomBaseMode(base) {
+  smartBaseMode = base;
+  document.getElementById('customBaseDarkBtn')?.classList.toggle('active', base === 'dark');
+  document.getElementById('customBaseLightBtn')?.classList.toggle('active', base === 'light');
+  applySmartPalette();
+}
+
+function pickSmartAccent(hexColor) {
+  const input = document.getElementById('smartAccentColor');
+  if (input) input.value = hexColor;
+  applySmartPalette();
+}
+
+function applySmartPalette(savedCfg = null) {
+  const cfg = savedCfg || {
+    base: smartBaseMode,
+    accent: document.getElementById('smartAccentColor')?.value || '#e67700'
+  };
+  smartBaseMode = cfg.base;
+  document.getElementById('customBaseDarkBtn')?.classList.toggle('active', cfg.base === 'dark');
+  document.getElementById('customBaseLightBtn')?.classList.toggle('active', cfg.base === 'light');
+  if (document.getElementById('smartAccentColor')) document.getElementById('smartAccentColor').value = cfg.accent;
+
+  const isDark = cfg.base === 'dark';
+  const bgMain = isDark ? mixHex('#0d0f12', cfg.accent, 0.06) : mixHex('#f8fafc', cfg.accent, 0.05);
+  const bgCard = isDark ? mixHex('#161920', cfg.accent, 0.09) : '#ffffff';
+  const bgHover = isDark ? mixHex('#1e222b', cfg.accent, 0.13) : mixHex('#f1f5f9', cfg.accent, 0.08);
+  const border = isDark ? mixHex('#2a2f3a', cfg.accent, 0.25) : mixHex('#cbd5e1', cfg.accent, 0.28);
+
+  const root = document.documentElement;
+  root.setAttribute('data-theme', 'custom');
+  root.style.setProperty('--bg-main', bgMain);
+  root.style.setProperty('--bg-card', bgCard);
+  root.style.setProperty('--bg-hover', bgHover);
+  root.style.setProperty('--border-color', border);
+  root.style.setProperty('--text-main', isDark ? '#f8fafc' : '#0f172a');
+  root.style.setProperty('--text-muted', isDark ? '#94a3b8' : '#475569');
+  root.style.setProperty('--accent', cfg.accent);
+  root.style.setProperty('--accent-hover', mixHex(cfg.accent, isDark ? '#ffffff' : '#000000', 0.14));
+  root.style.setProperty('--accent-soft', `${cfg.accent}24`);
+  root.style.setProperty('--badge-bg', cfg.accent);
+
+  const sw = document.getElementById('customThemeSwatch');
+  if (sw) sw.style.background = `linear-gradient(135deg, ${bgCard} 50%, ${cfg.accent} 50%)`;
+
+  localStorage.setItem('verblume_custom_theme', JSON.stringify(cfg));
+  localStorage.setItem('verblume_theme', 'custom');
+  document.querySelectorAll('.theme-preset-card').forEach(card => {
+    card.classList.toggle('active', card.dataset.themeBtn === 'custom');
+  });
+}
+
 function setAppTheme(themeName) {
+  if (themeName === 'custom') {
+    const savedCustom = JSON.parse(localStorage.getItem('verblume_custom_theme') || 'null');
+    applySmartPalette(savedCustom);
+    return;
+  }
+  SMART_VARS.forEach(v => document.documentElement.style.removeProperty(v));
   if (themeName === 'default') {
     document.documentElement.removeAttribute('data-theme');
   } else {
     document.documentElement.setAttribute('data-theme', themeName);
   }
   localStorage.setItem('verblume_theme', themeName);
-
-  // Подсвечиваем выбранную карточку пресета в настройках
   document.querySelectorAll('.theme-preset-card').forEach(card => {
     card.classList.toggle('active', card.dataset.themeBtn === themeName);
   });
