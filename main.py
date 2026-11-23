@@ -229,7 +229,9 @@ def api_init():
     groups = [dict(row) for row in conn.execute('SELECT * FROM groups ORDER BY id DESC').fetchall()]
     group_members = [dict(row) for row in conn.execute('SELECT * FROM group_members').fetchall()]
     subscriptions = [dict(row) for row in conn.execute('SELECT * FROM subscriptions').fetchall()]
-    subscriptions = [dict(row) for row in conn.execute('SELECT * FROM subscriptions').fetchall()]
+    users = [dict(row) for row in conn.execute(
+        'SELECT id, username, email, role, warnings, is_banned, ban_reason, avatar_file, statuses, bio FROM users'
+    ).fetchall()]
     posts = [dict(row) for row in conn.execute('''
         SELECT posts.*, books.title AS book_title, books.color AS book_color, groups.name AS group_name
         FROM posts
@@ -240,7 +242,8 @@ def api_init():
     conn.close()
     return jsonify({
         'books': books, 'channels': channels, 'genres': genres,
-        'posts': posts, 'bans': bans, 'groups': groups, 'group_members': group_members
+        'posts': posts, 'bans': bans, 'groups': groups,
+        'group_members': group_members, 'subscriptions': subscriptions, 'users': users
     })
 @app.route('/api/books', methods=['POST'])
 def api_add_book():

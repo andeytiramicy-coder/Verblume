@@ -103,7 +103,7 @@ def init_db():
             item_id INTEGER NOT NULL
         )
     ''')
-    c.execute('''
+    cur.execute('''
         CREATE TABLE IF NOT EXISTS subscriptions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             subscriber_name TEXT NOT NULL,
@@ -112,7 +112,7 @@ def init_db():
         )
     ''')
 
-    c.execute('''
+    cur.execute('''
         CREATE TABLE IF NOT EXISTS notifications (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             recipient_name TEXT NOT NULL,
@@ -125,7 +125,7 @@ def init_db():
         )
     ''')
 
-    c.execute('''
+    cur.execute('''
         CREATE TABLE IF NOT EXISTS email_codes (
             email TEXT PRIMARY KEY,
             code TEXT NOT NULL,

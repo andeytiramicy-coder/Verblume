@@ -5,6 +5,7 @@ let appData = {
   posts: [],
   bans: [],
   users: [],
+  subscriptions: [],
   currentUser: JSON.parse(localStorage.getItem('booktok_user') || 'null'),
   savedBookIds: JSON.parse(localStorage.getItem('booktok_saved') || '[]'),
   activeTab: 'all',
@@ -52,6 +53,12 @@ function updateProfileUI() {
 
   toggleNavView('messenger', isLogged || isMobile);
   toggleNavView('more', isLogged && canAccessStudio());
+
+  const notifBtn = document.getElementById('notifNavBtn');
+  if (notifBtn) {
+    notifBtn.classList.toggle('hidden', !isLogged);
+    notifBtn.style.setProperty('display', isLogged ? 'flex' : 'none', 'important');
+  }
 
   // Показываем блок «Мой аккаунт» внутри Настроек всем авторизованным
   const accWrap = document.getElementById('settingsAccountWrapper');
@@ -166,8 +173,10 @@ async function loadAllData() {
   appData.posts = data.posts;
   appData.bans = data.bans;
   appData.users = data.users || [];
+  appData.subscriptions = data.subscriptions || [];
 
   updateProfileUI();
+  if (typeof checkUserNotifications === 'function') checkUserNotifications();
   renderFeed();
   renderShorts();
   renderPostBookSelect();

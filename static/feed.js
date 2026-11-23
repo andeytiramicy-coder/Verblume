@@ -509,11 +509,15 @@ function goBackFromAuthorSite() {
   switchView(previousViewBeforeAuthor || 'feed');
 }
 
-function toggleAuthorSubscribe(authorName) {
+async function toggleAuthorSubscribe(authorName) {
   if (!requireAuth()) return;
-  let subs = JSON.parse(localStorage.getItem('verblume_subs') || '[]');
-  subs = subs.includes(authorName) ? subs.filter(n => n !== authorName) : [...subs, authorName];
-  localStorage.setItem('verblume_subs', JSON.stringify(subs));
+  const user = getCurrentUser();
+  await fetch('/api/subscribe', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ subscriber: user.name, author: authorName })
+  });
+  await loadAllData();
   renderAuthorSite(authorName);
 }
 
@@ -523,6 +527,9 @@ function renderAuthorSite(authorName) {
   const authorBooks = appData.books.filter(b => b.author === authorName);
   const authorPosts = appData.posts.filter(p => p.user_name === authorName);
 
+  const subsList = (appData.subscriptions || []).filter(s => s.author_name === authorName);
+  const followingList = (appData.subscriptions || []).filter(s => s.subscriber_name === authorName);
+
   const avatarEl = document.getElementById('authorSiteAvatar');
   avatarEl.innerHTML = profile?.avatar_file
     ? `<img src="/static/avatars/${profile.avatar_file}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
@@ -531,15 +538,16 @@ function renderAuthorSite(authorName) {
   document.getElementById('authorSiteName').textContent = authorName;
 
   const statusesRaw = profile?.statuses || (authorBooks.length ? '✍️ Автор' : '👤 Читатель');
-  document.getElementById('authorSiteBadges').innerHTML = statusesRaw.split(',').map(s => formatStatusBadge(s.trim())).join('');
+  document.getElementById('authorSiteBadges').innerHTML =
+    statusesRaw.split(',').map(s => formatStatusBadge(s.trim())).join('') +
+    `<span class="role-tag" style="margin-left:4px;">Подписчиков: <strong>${subsList.length}</strong> • Подписок: <strong>${followingList.length}</strong></span>`;
   document.getElementById('authorSiteBio').textContent = profile?.bio || 'Автор делится своими книгами, заметками и новостями на стене.';
 
   const actionsEl = document.getElementById('authorSiteActions');
   if (user.name === authorName) {
     actionsEl.innerHTML = `<button type="button" class="btn primary" onclick="switchView('more'); switchStudioSection('blog');">✍️ Управлять блогом</button>`;
   } else {
-    const subs = JSON.parse(localStorage.getItem('verblume_subs') || '[]');
-    const isSub = subs.includes(authorName);
+    const isSub = subsList.some(s => s.subscriber_name === user.name);
     actionsEl.innerHTML = `
       <button type="button" class="btn ${isSub ? 'secondary' : 'primary'}" onclick="toggleAuthorSubscribe('${authorName}')">${isSub ? '✓ Вы подписаны' : '+ Подписаться'}</button>
       <button type="button" class="btn secondary" onclick="switchView('messenger'); selectChat({ type: 'dm', id: '${authorName}', title: '${authorName}', subtitle: 'Личные сообщения' });">✉️ Написать</button>
