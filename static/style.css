@@ -2121,9 +2121,28 @@ html, body {
     padding: 12px;
   }
 
+  /* Жёстко вписываем мессенджер между шапкой и нижним меню без вылета за экран */
   .messenger-box {
+    position: fixed;
+    top: 118px;
+    left: 0;
+    right: 0;
+    bottom: calc(60px + env(safe-area-inset-bottom));
+    height: auto !important;
     grid-template-columns: 1fr;
-    height: calc(100vh - 195px);
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    z-index: 995;
+  }
+
+  /* Когда открыт конкретный чат — прячем верхние плашки групп и отдаём весь экран переписке */
+  body:has(.messenger-box.chat-active) .right-panel {
+    display: none !important;
+  }
+
+  .messenger-box.chat-active {
+    top: 54px;
   }
 
   .messenger-box:not(.chat-active) .chat-window {
@@ -2140,6 +2159,24 @@ html, body {
 
   .chat-sidebar {
     border-right: none;
+    height: 100%;
+  }
+
+  .chat-window {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .messages-list {
+    flex: 1;
+    min-height: 0;
+    padding: 12px;
+  }
+
+  .chat-input-bar {
+    flex-shrink: 0;
+    padding: 8px 10px;
   }
 
   .more-grid,
