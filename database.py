@@ -103,6 +103,36 @@ def init_db():
             item_id INTEGER NOT NULL
         )
     ''')
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS subscriptions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            subscriber_name TEXT NOT NULL,
+            author_name TEXT NOT NULL,
+            created_at TEXT
+        )
+    ''')
+
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS notifications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            recipient_name TEXT NOT NULL,
+            actor_name TEXT NOT NULL,
+            text TEXT NOT NULL,
+            link_type TEXT DEFAULT '',
+            link_id TEXT DEFAULT '',
+            is_read INTEGER DEFAULT 0,
+            created_at TEXT
+        )
+    ''')
+
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS email_codes (
+            email TEXT PRIMARY KEY,
+            code TEXT NOT NULL,
+            expires_at REAL NOT NULL
+        )
+    ''')
+
     # === ВСТАВЛЯТЬ СЮДА (с отступом в 4 пробела) ===
     for col_sql in [
         "ALTER TABLE users ADD COLUMN statuses TEXT DEFAULT '👤 Читатель'",

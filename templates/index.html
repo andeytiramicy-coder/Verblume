@@ -86,6 +86,15 @@
           </svg>
           <span>Настройки</span>
         </button>
+
+        <button type="button" class="nav-item hidden" id="notifNavBtn" onclick="openNotificationsModal()" style="display: none;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <span>Уведомления</span>
+          <span class="badge hidden" id="notifUnreadBadge">0</span>
+        </button>
       </nav>
     </aside>
 
@@ -749,6 +758,10 @@
         <input type="text" id="authLoginInput" placeholder="Email (например, vetrov@mail.ru) или логин">
         <input type="text" id="authUsernameInput" class="hidden" placeholder="Придумайте никнейм">
         <input type="email" id="authEmailInput" class="hidden" placeholder="Ваша почта (mail.ru, yandex.ru, gmail.com)">
+        <div id="authVerifyRow" class="hidden" style="display: flex; gap: 6px;">
+          <input type="text" id="authCodeInput" placeholder="Код из письма (6 цифр)">
+          <button type="button" class="btn secondary" id="sendCodeBtn" style="white-space: nowrap;" onclick="requestEmailVerifyCode()">Получить код</button>
+        </div>
         <select id="authRoleInput" class="hidden">
           <option value="reader">👤 Я читатель</option>
           <option value="author">✍️ Я автор книг</option>
@@ -790,16 +803,14 @@
     </div>
   </div>
 
-  <!-- МОДАЛЬНОЕ ОКНО ВЫБОРА ЖАНРОВЫХ СООБЩЕСТВ -->
-  <div id="addGuildModal" class="modal-overlay hidden">
+  <!-- МОДАЛЬНОЕ ОКНО УВЕДОМЛЕНИЙ -->
+  <div id="notifModal" class="modal-overlay hidden">
     <div class="modal-card" style="max-width: 440px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-        <h3>📚 Жанровые сообщества</h3>
-        <button type="button" class="close-banner" onclick="closeAddGuildModal()">✕</button>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h3>🔔 Уведомления</h3>
+        <button type="button" class="close-banner" onclick="document.getElementById('notifModal').classList.add('hidden')">✕</button>
       </div>
-      <p class="muted-text" style="font-size: 12.5px; margin-bottom: 10px;">Выберите жанры, на сообщества и чаты которых хотите подписаться:</p>
-      <input type="text" id="guildSearchInput" placeholder="Поиск жанра..." oninput="renderAddGuildList()" style="margin-bottom: 10px;">
-      <div id="allGuildsCatalogList" class="trending-list" style="max-height: 320px; overflow-y: auto; margin-top: 0;"></div>
+      <div id="notifList" class="trending-list" style="max-height: 360px; overflow-y: auto; margin-top: 0;"></div>
     </div>
   </div>
 
@@ -1056,9 +1067,9 @@
       </svg>
     </div>
   </div>
-  <script src="{{ url_for('static', filename='state.js', v='17') }}"></script>
-  <script src="{{ url_for('static', filename='feed.js', v='17') }}"></script>
-  <script src="{{ url_for('static', filename='messenger.js', v='17') }}"></script>
-  <script src="{{ url_for('static', filename='app.js', v='17') }}"></script>
+  <script src="{{ url_for('static', filename='state.js', v='18') }}"></script>
+  <script src="{{ url_for('static', filename='feed.js', v='18') }}"></script>
+  <script src="{{ url_for('static', filename='messenger.js', v='18') }}"></script>
+  <script src="{{ url_for('static', filename='app.js', v='18') }}"></script>
 </body>
 </html>

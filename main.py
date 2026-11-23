@@ -64,10 +64,78 @@ def api_update_profile():
         return jsonify({'status': 'ok', 'user': res_user})
 
 
+def add_notification(conn, recipient, actor, text, link_type='', link_id=''):
+    if not recipient or not actor or recipient == actor:
+        return
+    now = datetime.now().strftime('%d.%m %H:%M')
+    conn.execute(
+        'INSERT INTO notifications (recipient_name, actor_name, text, link_type, link_id, is_read, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)',
+        (recipient, actor, text, link_type, str(link_id), now)
+    )
+
+
+@app.route('/api/send_verify_code', methods=['POST'])
+def api_send_verify_code():
+    import random
+    import smtplib
+    from email.message import EmailMessage
+
+    data = request.json or {}
+    email = data.get('email', '').strip().lower()
+    if not email or '@' not in email or '.' not in email:
+        return jsonify({'status': 'error', 'reason': 'Введите корректный Email'}), 400
+
+    conn = get_db()
+    exists = conn.execute('SELECT id FROM users WHERE LOWER(email) = ?', (email,)).fetchone()
+    if exists:
+        conn.close()
+        return jsonify({'status': 'error', 'reason': 'Эта почта уже зарегистрирована'}), 400
+
+    code = f"{random.randint(100000, 999999)}"
+    conn.execute(
+        'INSERT OR REPLACE INTO email_codes (email, code, expires_at) VALUES (?, ?, ?)',
+        (email, code, time.time() + 600)
+    )
+    conn.commit()
+    conn.close()
+
+    smtp_user = os.environ.get('SMTP_EMAIL', '').strip()
+    smtp_pass = os.environ.get('SMTP_PASSWORD', '').strip()
+
+    if not smtp_user or not smtp_pass:
+        return jsonify({
+            'status': 'ok',
+            'demo_mode': True,
+            'message': f'Почтовый ящик сервера ещё не настроен. Тестовый код: {code}'
+        })
+
+    smtp_host = 'smtp.yandex.ru'
+    if '@gmail.' in smtp_user:
+        smtp_host = '://gmail.com'
+    elif '@mail.' in smtp_user or '@bk.' in smtp_user or '@inbox.' in smtp_user or '@list.' in smtp_user:
+        smtp_host = 'smtp.mail.ru'
+
+    try:
+        msg = EmailMessage()
+        msg['Subject'] = f'Код подтверждения Verblume: {code}'
+        msg['From'] = smtp_user
+        msg['To'] = email
+        msg.set_content(f'Ваш код для регистрации в Verblume: {code}\nКод действителен 10 минут.')
+
+        with smtplib.SMTP_SSL(smtp_host, 465, timeout=15) as server:
+            server.login(smtp_user, smtp_pass)
+            server.send_message(msg)
+
+        return jsonify({'status': 'ok', 'message': 'Код отправлен на почту! Проверьте «Входящие» или «Спам».'})
+    except Exception as e:
+        return jsonify({'status': 'error', 'reason': f'Ошибка отправки письма: {str(e)}'}), 500
+
+
 @app.route('/')
 def index():
-
     return render_template('index.html')
+
+
 @app.route('/api/auth', methods=['POST'])
 def api_auth():
     data = request.json
@@ -77,7 +145,6 @@ def api_auth():
     email = data.get('email', '').strip().lower()
     password = data.get('password', '').strip()
     role = data.get('role', 'reader')
-
 
     conn = get_db()
 
@@ -90,6 +157,13 @@ def api_auth():
             conn.close()
             return jsonify({'status': 'error', 'reason': 'Этот Email или никнейм уже зарегистрированы'}), 400
 
+        verify_code = data.get('code', '').strip()
+        code_row = conn.execute('SELECT * FROM email_codes WHERE email = ?', (email,)).fetchone()
+        if not code_row or code_row['code'] != verify_code or time.time() > code_row['expires_at']:
+            conn.close()
+            return jsonify({'status': 'error', 'reason': 'Неверный или просроченный код подтверждения с почты'}), 400
+
+        conn.execute('DELETE FROM email_codes WHERE email = ?', (email,))
         conn.execute('INSERT INTO users (username, email, password, role) VALUES (?, ?, ?, ?)',
                      (username, email, password, role))
         conn.commit()
@@ -154,6 +228,8 @@ def api_init():
     bans = [dict(row) for row in conn.execute('SELECT * FROM bans').fetchall()]
     groups = [dict(row) for row in conn.execute('SELECT * FROM groups ORDER BY id DESC').fetchall()]
     group_members = [dict(row) for row in conn.execute('SELECT * FROM group_members').fetchall()]
+    subscriptions = [dict(row) for row in conn.execute('SELECT * FROM subscriptions').fetchall()]
+    subscriptions = [dict(row) for row in conn.execute('SELECT * FROM subscriptions').fetchall()]
     posts = [dict(row) for row in conn.execute('''
         SELECT posts.*, books.title AS book_title, books.color AS book_color, groups.name AS group_name
         FROM posts
@@ -1018,6 +1094,58 @@ def api_bulk_add_chapters(book_id):
     conn.commit()
     conn.close()
     return jsonify({'status': 'ok', 'added_count': len(chapters), 'added_chars': added_chars})
+
+@app.route('/api/subscribe', methods=['POST'])
+def api_subscribe():
+    data = request.json or {}
+    sub = data.get('subscriber', '').strip()
+    author = data.get('author', '').strip()
+    if not sub or not author or sub == author:
+        return jsonify({'status': 'error'}), 400
+
+    conn = get_db()
+    existing = conn.execute(
+        'SELECT id FROM subscriptions WHERE subscriber_name = ? AND author_name = ?', (sub, author)
+    ).fetchone()
+    if existing:
+        conn.execute('DELETE FROM subscriptions WHERE id = ?', (existing['id'],))
+        subscribed = False
+    else:
+        conn.execute(
+            'INSERT INTO subscriptions (subscriber_name, author_name, created_at) VALUES (?, ?, ?)',
+            (sub, author, datetime.now().strftime('%d.%m.%Y'))
+        )
+        add_notification(conn, author, sub, f'{sub} подписался(ась) на ваши обновления', 'author', author)
+        subscribed = True
+
+    conn.commit()
+    conn.close()
+    return jsonify({'status': 'ok', 'subscribed': subscribed})
+
+
+@app.route('/api/notifications', methods=['GET'])
+def api_get_notifications():
+    user = request.args.get('user', '').strip()
+    if not user:
+        return jsonify({'notifications': [], 'unread': 0})
+    conn = get_db()
+    rows = [dict(r) for r in conn.execute(
+        'SELECT * FROM notifications WHERE recipient_name = ? ORDER BY id DESC LIMIT 30', (user,)
+    ).fetchall()]
+    unread = sum(1 for r in rows if r['is_read'] == 0)
+    conn.close()
+    return jsonify({'notifications': rows, 'unread': unread})
+
+
+@app.route('/api/notifications/read', methods=['POST'])
+def api_read_notifications():
+    user = (request.json or {}).get('user', '').strip()
+    if user:
+        conn = get_db()
+        conn.execute('UPDATE notifications SET is_read = 1 WHERE recipient_name = ?', (user,))
+        conn.commit()
+        conn.close()
+    return jsonify({'status': 'ok'})
 
 
 if __name__ == '__main__':

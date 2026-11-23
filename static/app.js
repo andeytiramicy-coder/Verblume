@@ -16,11 +16,85 @@ function switchAuthMode(mode) {
   document.getElementById('authLoginInput').classList.toggle('hidden', mode === 'register');
   document.getElementById('authUsernameInput').classList.toggle('hidden', mode === 'login');
   document.getElementById('authEmailInput').classList.toggle('hidden', mode === 'login');
+  document.getElementById('authVerifyRow')?.classList.toggle('hidden', mode === 'login');
   document.getElementById('authRoleInput').classList.toggle('hidden', mode === 'login');
 
-  document.getElementById('authModalTitle').textContent = mode === 'login' ? 'Вход в BookTok' : 'Регистрация по почте';
+  document.getElementById('authModalTitle').textContent = mode === 'login' ? 'Вход в Verblume' : 'Регистрация по почте';
   document.getElementById('authSubmitBtn').textContent = mode === 'login' ? 'Войти' : 'Создать аккаунт';
 }
+
+async function requestEmailVerifyCode() {
+  const email = document.getElementById('authEmailInput')?.value.trim();
+  const btn = document.getElementById('sendCodeBtn');
+  if (!email || !email.includes('@')) {
+    alert('Сначала введите корректный Email!');
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = 'Отправка...';
+  try {
+    const res = await fetch('/api/send_verify_code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      alert(data.reason || 'Ошибка отправки кода');
+    } else {
+      alert(data.message);
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Получить код';
+  }
+}
+
+async function checkUserNotifications() {
+  if (!appData.currentUser) return [];
+  try {
+    const res = await fetch(`/api/notifications?user=${encodeURIComponent(appData.currentUser.username)}`);
+    const data = await res.json();
+    const badge = document.getElementById('notifUnreadBadge');
+    if (badge) {
+      badge.textContent = data.unread || 0;
+      badge.classList.toggle('hidden', !data.unread);
+    }
+    return data.notifications || [];
+  } catch {
+    return [];
+  }
+}
+
+async function openNotificationsModal() {
+  if (!requireAuth()) return;
+  document.getElementById('notifModal')?.classList.remove('hidden');
+  const list = document.getElementById('notifList');
+  list.innerHTML = '<div class="muted-text">Загрузка...</div>';
+
+  const items = await checkUserNotifications();
+  if (!items.length) {
+    list.innerHTML = '<div class="muted-text" style="padding: 12px;">У вас пока нет уведомлений.</div>';
+  } else {
+    list.innerHTML = items.map(n => `
+      <div class="trending-item" style="border-left: 3px solid ${n.is_read ? 'transparent' : 'var(--accent)'};">
+        <div style="font-size: 13px;">${n.text}</div>
+        <div class="muted-text" style="font-size: 11px; margin-top: 3px;">${n.created_at}</div>
+      </div>
+    `).join('');
+  }
+
+  await fetch('/api/notifications/read', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ user: appData.currentUser.username })
+  });
+  document.getElementById('notifUnreadBadge')?.classList.add('hidden');
+}
+
+setInterval(() => {
+  if (appData.currentUser) checkUserNotifications();
+}, 15000);
 
 function logoutUser() {
    appData.currentUser = null;
@@ -78,6 +152,7 @@ document.addEventListener('DOMContentLoaded', () => {
       login: document.getElementById('authLoginInput').value,
       username: document.getElementById('authUsernameInput').value,
       email: document.getElementById('authEmailInput').value,
+      code: document.getElementById('authCodeInput')?.value || '',
       role: document.getElementById('authRoleInput').value,
       password: document.getElementById('authPasswordInput').value
     };
