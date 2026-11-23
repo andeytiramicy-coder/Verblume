@@ -1548,7 +1548,9 @@ function toggleMascotChat() {
   if (!box.classList.contains('hidden')) {
     updateBloomCareUI();
     updateBloomQuickPills();
-    document.getElementById('mascotInput')?.focus();
+    if (window.innerWidth > 768) {
+      document.getElementById('mascotInput')?.focus();
+    }
   }
 }
 

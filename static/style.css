@@ -2273,10 +2273,41 @@ body[data-view="messenger"] .mascot-widget {
   color: #ffffff;
 }
 
+.mascot-25d-stage,
+.mascot-minimized-btn,
+.mascot-quick-pills button {
+  touch-action: manipulation;
+}
+
+.mascot-input-row input {
+  font-size: 16px !important;
+}
+
 @media (max-width: 768px) {
+  .mascot-widget:not(.is-touring) {
+    right: 10px;
+    bottom: 68px;
+  }
+
   .mascot-widget:not(.is-touring) .mascot-25d-stage {
-    width: 82px;
-    height: 82px;
+    width: 76px;
+    height: 76px;
+  }
+
+  /* Единый ровный блок котика по ширине экрана телефона */
+  .mascot-chat-box {
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: 68px;
+    width: auto !important;
+    max-width: none !important;
+    max-height: 72vh;
+    z-index: 1250;
+  }
+
+  .mascot-messages {
+    max-height: 36vh;
   }
 }
 
