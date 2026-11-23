@@ -377,18 +377,95 @@ function renderRightWidgets() {
   const genresBox = document.getElementById('trendingGenres');
   if (genresBox) {
     genresBox.innerHTML = '';
-    appData.genres.forEach(g => {
-      const div = document.createElement('div');
-      div.className = 'trending-item';
-      div.style.cssText = 'display:flex; align-items:center; gap:8px;';
-      div.innerHTML = `${UI_ICONS.guild}<span>${g.name}</span>`;
-      div.onclick = () => {
-        switchView('messenger');
-        selectChat({ type: 'genre', id: String(g.id), title: `Гильдия: ${g.name}`, subtitle: g.description });
-      };
-      genresBox.appendChild(div);
-    });
+    const myGuildNames = getUserGuilds();
+
+    if (myGuildNames.length === 0) {
+      genresBox.innerHTML = '<span class="muted-text" style="font-size: 12px;">Список пуст. Нажмите «+ Добавить жанр», чтобы выбрать сообщества.</span>';
+    } else {
+      myGuildNames.forEach(gName => {
+        const div = document.createElement('div');
+        div.className = 'trending-item';
+        div.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px;';
+        div.innerHTML = `
+          <span style="display:flex; align-items:center; gap:8px; min-width:0;"><span style="flex-shrink:0;">${UI_ICONS.guild}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${gName}</span></span>
+          <button type="button" class="close-banner" style="font-size:12px;" title="Выйти из сообщества" onclick="event.stopPropagation(); toggleUserGuild('${gName}')">✕</button>
+        `;
+        div.onclick = () => openCommunityPage('genre', gName);
+        genresBox.appendChild(div);
+      });
+    }
   }
+}
+
+function getAllSiteGenres() {
+  const studioGenres = typeof GENRE_TREE !== 'undefined' ? Object.keys(GENRE_TREE) : [];
+  const dbGenres = (appData.genres || []).map(g => g.name);
+  const combined = Array.from(new Set([...studioGenres, ...dbGenres]));
+
+  return combined.map(name => {
+    const dbObj = (appData.genres || []).find(g => g.name.toLowerCase() === name.toLowerCase());
+    const subsCount = typeof GENRE_TREE !== 'undefined' && GENRE_TREE[name] ? GENRE_TREE[name].length : 0;
+    return {
+      id: dbObj ? String(dbObj.id) : name,
+      name,
+      description: dbObj?.description || (subsCount ? `Сообщество жанра • ${subsCount} направлений` : 'Жанровое сообщество читателей и авторов')
+    };
+  });
+}
+
+function getUserGuilds() {
+  const accKey = appData.currentUser?.username || 'guest';
+  return JSON.parse(localStorage.getItem(`verblume_guilds_${accKey}`) || '[]');
+}
+
+function toggleUserGuild(genreName) {
+  const accKey = appData.currentUser?.username || 'guest';
+  let list = getUserGuilds();
+  list = list.includes(genreName) ? list.filter(x => x !== genreName) : [...list, genreName];
+  localStorage.setItem(`verblume_guilds_${accKey}`, JSON.stringify(list));
+
+  renderRightWidgets();
+  renderAddGuildList();
+  if (typeof renderChatList === 'function') renderChatList();
+  if (currentCommunity?.type === 'genre') renderCommunityPage();
+}
+
+function openAddGuildModal() {
+  document.getElementById('addGuildModal')?.classList.remove('hidden');
+  renderAddGuildList();
+}
+
+function closeAddGuildModal() {
+  document.getElementById('addGuildModal')?.classList.add('hidden');
+}
+
+function renderAddGuildList() {
+  const box = document.getElementById('allGuildsCatalogList');
+  if (!box) return;
+
+  const query = (document.getElementById('guildSearchInput')?.value || '').trim().toLowerCase();
+  const added = getUserGuilds();
+  const allGenres = getAllSiteGenres().filter(g => !query || g.name.toLowerCase().includes(query));
+
+  if (allGenres.length === 0) {
+    box.innerHTML = '<div class="muted-text" style="padding: 10px;">Жанры не найдены.</div>';
+    return;
+  }
+
+  box.innerHTML = allGenres.map(g => {
+    const isAdded = added.includes(g.name);
+    return `
+      <div class="trending-item" style="display:flex; justify-content:space-between; align-items:center; gap:10px; cursor:default;">
+        <div style="min-width:0; cursor:pointer;" onclick="closeAddGuildModal(); openCommunityPage('genre', '${g.name}');">
+          <strong style="display:block; font-size:13.5px;">${g.name}</strong>
+          <span class="muted-text" style="font-size:11.5px; display:block;">${g.description}</span>
+        </div>
+        <button type="button" class="btn ${isAdded ? 'secondary' : 'primary'}" style="padding: 5px 12px; font-size: 12px; white-space: nowrap;" onclick="toggleUserGuild('${g.name}')">
+          ${isAdded ? '✓ В списке' : '+ Добавить'}
+        </button>
+      </div>
+    `;
+  }).join('');
 }
 
 function renderAdminPanel() {
@@ -577,11 +654,7 @@ async function toggleCommunitySubscribe() {
     await loadAllData();
     renderCommunityPage();
   } else {
-    let favGenres = JSON.parse(localStorage.getItem('verblume_fav_genres') || '[]');
-    const gName = String(currentCommunity.id);
-    favGenres = favGenres.includes(gName) ? favGenres.filter(x => x !== gName) : [...favGenres, gName];
-    localStorage.setItem('verblume_fav_genres', JSON.stringify(favGenres));
-    renderCommunityPage();
+    toggleUserGuild(String(currentCommunity.id));
   }
 }
 
@@ -640,26 +713,29 @@ function renderCommunityPage() {
           </div>
         `).join('');
   } else {
-    // Страница жанра (при клике на жанр под книгой)
+    // Страница жанрового сообщества
     const genreName = String(currentCommunity.id);
-    const genreObj = (appData.genres || []).find(g => g.name.toLowerCase() === genreName.toLowerCase());
-    const favGenres = JSON.parse(localStorage.getItem('verblume_fav_genres') || '[]');
-    const isSub = favGenres.includes(genreName);
+    const genreObj = getAllSiteGenres().find(g => g.name.toLowerCase() === genreName.toLowerCase());
+    const isSub = getUserGuilds().includes(genreName);
 
     const genreBooks = appData.books.filter(b => b.genre.toLowerCase().includes(genreName.toLowerCase()));
     const genreBookIds = new Set(genreBooks.map(b => b.id));
     const genrePosts = appData.posts.filter(p => (p.book_id && genreBookIds.has(Number(p.book_id))) || p.content.toLowerCase().includes(genreName.toLowerCase()));
 
-    avatarEl.textContent = genreObj?.icon || '📚';
-    avatarEl.style.background = 'var(--bg-hover)';
+    avatarEl.textContent = genreName.charAt(0).toUpperCase();
+    avatarEl.style.background = 'var(--accent)';
     titleEl.textContent = genreName;
-    badgeEl.textContent = 'Жанр';
+    badgeEl.textContent = 'Жанровое сообщество';
     descEl.textContent = genreObj?.description || `Подборка книг, обсуждений и отзывов в жанре «${genreName}».`;
     statsEl.textContent = `Книг в жанре: ${genreBooks.length}`;
 
+    const chatId = genreObj ? genreObj.id : genreName;
     actionsEl.innerHTML = `
       <button type="button" class="btn ${isSub ? 'secondary' : 'primary'}" onclick="toggleCommunitySubscribe()">
-        ${isSub ? '✓ Вы подписаны на жанр' : '+ Подписаться на жанр'}
+        ${isSub ? '✓ Вы в сообществе' : '+ Вступить в сообщество'}
+      </button>
+      <button type="button" class="btn secondary" onclick="switchView('messenger'); selectChat({ type: 'genre', id: '${chatId}', title: 'Сообщество: ${genreName}', subtitle: 'Чат любителей жанра', avatarLetter: '${genreName.charAt(0).toUpperCase()}', avatarColor: '#2f6f4e' });">
+        Чат сообщества
       </button>
     `;
 

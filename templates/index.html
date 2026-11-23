@@ -392,7 +392,7 @@
               <div class="chat-tabs">
                 <button class="chat-tab active" data-tab="all">Все</button>
                 <button class="chat-tab" data-tab="books">Книги</button>
-                <button class="chat-tab" data-tab="genres">Гильдии</button>
+                <button class="chat-tab" data-tab="genres">Жанры</button>
                 <button class="chat-tab" data-tab="dm">Личные</button>
               </div>
             </div>
@@ -725,7 +725,8 @@
         <div id="trendingClubs" class="trending-list"></div>
       </div>
       <div class="card">
-        <h4><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg> Жанровые гильдии</h4>
+        <h4><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg> Жанровые сообщества</h4>
+        <button type="button" class="btn primary" style="width: 100%; margin-top: 10px;" onclick="event.stopPropagation(); openAddGuildModal()">+ Добавить жанр</button>
         <div id="trendingGenres" class="trending-list"></div>
       </div>
     </aside>
@@ -773,6 +774,32 @@
         </label>
         <button type="submit" class="btn primary">Создать сообщество</button>
       </form>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ВЫБОРА ЖАНРОВЫХ СООБЩЕСТВ -->
+  <div id="addGuildModal" class="modal-overlay hidden">
+    <div class="modal-card" style="max-width: 440px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <h3>📚 Жанровые сообщества</h3>
+        <button type="button" class="close-banner" onclick="closeAddGuildModal()">✕</button>
+      </div>
+      <p class="muted-text" style="font-size: 12.5px; margin-bottom: 10px;">Выберите жанры, на сообщества и чаты которых хотите подписаться:</p>
+      <input type="text" id="guildSearchInput" placeholder="Поиск жанра..." oninput="renderAddGuildList()" style="margin-bottom: 10px;">
+      <div id="allGuildsCatalogList" class="trending-list" style="max-height: 320px; overflow-y: auto; margin-top: 0;"></div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ВЫБОРА ЖАНРОВЫХ СООБЩЕСТВ -->
+  <div id="addGuildModal" class="modal-overlay hidden">
+    <div class="modal-card" style="max-width: 440px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <h3>📚 Жанровые сообщества</h3>
+        <button type="button" class="close-banner" onclick="closeAddGuildModal()">✕</button>
+      </div>
+      <p class="muted-text" style="font-size: 12.5px; margin-bottom: 10px;">Выберите жанры, на сообщества и чаты которых хотите подписаться:</p>
+      <input type="text" id="guildSearchInput" placeholder="Поиск жанра..." oninput="renderAddGuildList()" style="margin-bottom: 10px;">
+      <div id="allGuildsCatalogList" class="trending-list" style="max-height: 320px; overflow-y: auto; margin-top: 0;"></div>
     </div>
   </div>
 
@@ -1029,9 +1056,9 @@
       </svg>
     </div>
   </div>
-  <script src="{{ url_for('static', filename='state.js', v='15') }}"></script>
-  <script src="{{ url_for('static', filename='feed.js', v='13') }}"></script>
-  <script src="{{ url_for('static', filename='messenger.js', v='13') }}"></script>
-  <script src="{{ url_for('static', filename='app.js', v='14') }}"></script>
+  <script src="{{ url_for('static', filename='state.js', v='17') }}"></script>
+  <script src="{{ url_for('static', filename='feed.js', v='17') }}"></script>
+  <script src="{{ url_for('static', filename='messenger.js', v='17') }}"></script>
+  <script src="{{ url_for('static', filename='app.js', v='17') }}"></script>
 </body>
 </html>

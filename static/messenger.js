@@ -69,11 +69,14 @@ function renderChatList() {
   }
 
   if (tab === 'all' || tab === 'genres') {
-    const filteredGenres = appData.genres.filter(g => !search || g.name.toLowerCase().includes(search));
+    const myGuildNames = typeof getUserGuilds === 'function' ? getUserGuilds() : [];
+    const allSiteGenres = typeof getAllSiteGenres === 'function' ? getAllSiteGenres() : [];
+    const filteredGenres = allSiteGenres.filter(g => myGuildNames.includes(g.name) && (!search || g.name.toLowerCase().includes(search)));
+
     if (filteredGenres.length > 0) {
       const gTitle = document.createElement('div');
       gTitle.className = 'chat-group-title';
-      gTitle.innerHTML = `${MSG_ICONS.guild} <span>Жанровые гильдии</span>`;
+      gTitle.innerHTML = `${MSG_ICONS.guild} <span>Жанровые сообщества</span>`;
       container.appendChild(gTitle);
 
       filteredGenres.forEach(g => {
@@ -81,7 +84,7 @@ function renderChatList() {
         const item = document.createElement('div');
         item.className = 'chat-item' + (isActive ? ' active' : '');
         item.innerHTML = `
-          <div class="tg-chat-avatar" style="background: linear-gradient(135deg, #2f6f4e, #064e3b);">${MSG_ICONS.guild}</div>
+          <div class="tg-chat-avatar" style="background: linear-gradient(135deg, #2f6f4e, #064e3b);">${g.name.charAt(0).toUpperCase()}</div>
           <div style="flex: 1; min-width: 0;">
             <strong style="display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${g.name}</strong>
             <div class="muted-text" style="font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${g.description}</div>
@@ -90,7 +93,7 @@ function renderChatList() {
         item.onclick = () => selectChat({
           type: 'genre',
           id: String(g.id),
-          title: `Гильдия: ${g.name}`,
+          title: `Сообщество: ${g.name}`,
           subtitle: g.description,
           avatarLetter: g.name.charAt(0).toUpperCase(),
           avatarColor: '#2f6f4e'
