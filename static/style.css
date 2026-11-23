@@ -1911,6 +1911,10 @@ textarea:focus {
   border: 1px solid var(--accent);
 }
 
+.mobile-header-search {
+  display: none;
+}
+
 html, body {
   max-width: 100%;
   overflow-x: hidden;
@@ -1974,13 +1978,51 @@ html, body {
     margin-bottom: 0;
     padding-left: 0;
     width: auto;
-    font-size: 18px;
-    gap: 8px !important;
+    font-size: 17px;
+    gap: 6px !important;
+    flex-shrink: 0;
   }
 
   .sidebar .brand span {
     opacity: 1 !important;
-    max-width: 150px !important;
+    max-width: 110px !important;
+  }
+
+  @media (max-width: 400px) {
+    .sidebar .brand span {
+      display: none !important;
+    }
+  }
+
+  .mobile-header-search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+    margin: 0 8px;
+    background: var(--bg-main);
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    padding: 5px 10px;
+  }
+
+  .mobile-header-search:focus-within {
+    border-color: var(--accent);
+  }
+
+  .mobile-header-search input {
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    height: 24px;
+    font-size: 16px !important;
+  }
+
+  /* Прячем дублирующую строку поиска в ленте на телефоне */
+  #view-feed .top-search-bar {
+    display: none !important;
   }
 
   .sidebar .user-switcher {
@@ -2034,20 +2076,22 @@ html, body {
     display: none !important;
   }
 
-  /* 2. Нижнее меню навигации: 4 основные вкладки + 5-я «Студия» (если открыта у автора) */
+  /* 2. Нижнее меню навигации: фон полностью закрывает кнопки и нижний отступ экрана */
   .sidebar .side-nav {
     position: fixed;
     bottom: 0;
     left: 0;
     right: 0;
-    height: 60px;
+    height: auto !important;
+    min-height: 62px;
     background: var(--bg-card);
     border-top: 1px solid var(--border-color);
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.25);
     flex-direction: row;
     justify-content: space-around;
     align-items: center;
-    padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
-    gap: 2px;
+    padding: 6px 6px calc(8px + env(safe-area-inset-bottom)) !important;
+    gap: 4px;
     z-index: 1002;
   }
 
@@ -2430,13 +2474,13 @@ body[data-view="messenger"] .mascot-widget {
 
 @media (max-width: 768px) {
   .mascot-widget:not(.is-touring) {
-    right: 10px;
-    bottom: 68px;
+    right: 12px;
+    bottom: calc(82px + env(safe-area-inset-bottom)) !important;
   }
 
   .mascot-widget:not(.is-touring) .mascot-25d-stage {
-    width: 76px;
-    height: 76px;
+    width: 72px;
+    height: 72px;
   }
 
   /* Единый ровный блок котика по ширине экрана телефона */
@@ -2444,10 +2488,10 @@ body[data-view="messenger"] .mascot-widget {
     position: fixed;
     left: 10px;
     right: 10px;
-    bottom: 68px;
+    bottom: calc(82px + env(safe-area-inset-bottom)) !important;
     width: auto !important;
     max-width: none !important;
-    max-height: 72vh;
+    max-height: 70vh;
     z-index: 1250;
   }
 

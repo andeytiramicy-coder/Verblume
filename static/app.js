@@ -118,7 +118,21 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.addEventListener('click', () => switchView(btn.dataset.view));
   });
 
-  document.getElementById('globalSearchInput')?.addEventListener('input', renderFeed);
+  const desktopSearch = document.getElementById('globalSearchInput');
+  const mobileSearch = document.getElementById('mobileHeaderSearchInput');
+
+  desktopSearch?.addEventListener('input', () => {
+    if (mobileSearch) mobileSearch.value = desktopSearch.value;
+    renderFeed();
+  });
+
+  mobileSearch?.addEventListener('input', () => {
+    if (desktopSearch) desktopSearch.value = mobileSearch.value;
+    if (document.body.dataset.view !== 'feed') {
+      switchView('feed');
+    }
+    renderFeed();
+  });
   document.getElementById('closeBannerBtn')?.addEventListener('click', () => {
     document.getElementById('onboardingBanner')?.classList.add('hidden');
   });
@@ -294,7 +308,8 @@ document.addEventListener('DOMContentLoaded', () => {
     formData.append('genre', document.getElementById('bookGenre').value);
     formData.append('chars_count', charsCount > 0 ? charsCount : 1000);
     formData.append('color', document.getElementById('bookColor').value);
-    formData.append('series_name', document.getElementById('bookSeriesName')?.value.trim() || '');
+    formData.append('coauthor', document.getElementById('bookCoauthor')?.value.trim() || '');
+    formData.append('series_id', document.getElementById('bookSeriesSelect')?.value || '0');
     formData.append('series_num', document.getElementById('bookSeriesNum')?.value || '1');
     formData.append('description', document.getElementById('bookDesc').value);
     formData.append('teaser', document.getElementById('bookTeaser').value);
@@ -588,7 +603,7 @@ function switchStudioMode(mode) {
   if (mode === 'chapter') {
     const select = document.getElementById('studioExistingBookSelect');
     const user = getCurrentUser();
-    const myBooks = appData.books.filter(b => b.author === user.name || user.isAdmin);
+    const myBooks = appData.books.filter(b => b.author === user.name || b.coauthor === user.name || user.isAdmin);
     select.innerHTML = myBooks.map(b => `<option value="${b.id}">${b.title}</option>`).join('');
   }
 }
@@ -1171,31 +1186,217 @@ async function saveAccountStatuses() {
 }
 
 // === УПРАВЛЕНИЕ БЛОГОМ В СТУДИИ АВТОРА ===
+function refreshStudioSeriesSelectors() {
+  const user = getCurrentUser();
+  const dl = document.getElementById('allUsersDatalist');
+  if (dl) {
+    dl.innerHTML = (appData.users || [])
+      .filter(u => u.username !== user.name)
+      .map(u => `<option value="${u.username}">`)
+      .join('');
+  }
+
+  const sel = document.getElementById('bookSeriesSelect');
+  if (sel) {
+    const mySeries = (appData.series || []).filter(s => s.author === user.name || s.coauthor === user.name || user.isAdmin);
+    sel.innerHTML = '<option value="0">Без цикла (одиночная книга)</option>' +
+      mySeries.map(s => `<option value="${s.id}">Цикл: ${s.title}</option>`).join('');
+  }
+}
+
 function switchStudioSection(section) {
-  document.getElementById('studioTabBooks')?.classList.toggle('active', section === 'books');
-  document.getElementById('studioTabManage')?.classList.toggle('active', section === 'manage');
-  document.getElementById('studioTabBlog')?.classList.toggle('active', section === 'blog');
+  ['books', 'series', 'manage', 'blog'].forEach(tab => {
+    const cap = tab.charAt(0).toUpperCase() + tab.slice(1);
+    document.getElementById(`studioTab${cap}`)?.classList.toggle('active', section === tab);
+  });
 
   document.getElementById('studioBooksSection')?.classList.toggle('hidden', section !== 'books');
+  document.getElementById('studioSeriesSection')?.classList.toggle('hidden', section !== 'series');
   document.getElementById('studioManageSection')?.classList.toggle('hidden', section !== 'manage');
   document.getElementById('studioBlogSection')?.classList.toggle('hidden', section !== 'blog');
 
+  refreshStudioSeriesSelectors();
+  if (section === 'series') renderStudioSeries();
   if (section === 'manage') renderStudioManageBooks();
   if (section === 'blog') renderStudioBlog();
+}
 
-  const dl = document.getElementById('authorSeriesDatalist');
-  if (dl) {
-    const user = getCurrentUser();
-    const series = [...new Set((appData.books || []).filter(b => b.author === user.name && b.series_name).map(b => b.series_name))];
-    dl.innerHTML = series.map(s => `<option value="${s}">`).join('');
+function renderStudioSeries() {
+  const box = document.getElementById('studioMySeriesList');
+  if (!box) return;
+  const user = getCurrentUser();
+  const mySeries = (appData.series || []).filter(s => s.author === user.name || s.coauthor === user.name || user.isAdmin);
+
+  if (!mySeries.length) {
+    box.innerHTML = '<span class="muted-text">У вас пока нет циклов. Создайте первый цикл слева, чтобы подключать к нему книги!</span>';
+    return;
+  }
+
+  box.innerHTML = mySeries.map(s => {
+    const booksInSeries = (appData.books || [])
+      .filter(b => Number(b.series_id) === Number(s.id))
+      .sort((a, b) => (a.series_num || 1) - (b.series_num || 1));
+
+    return `
+      <div class="card" style="background: var(--bg-main); margin-bottom: 10px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+          <div>
+            <strong style="font-size:15px;">📚 ${s.title}</strong>
+            <div class="muted-text" style="font-size:12px;">Авторы: ${s.author}${s.coauthor ? ` и ${s.coauthor}` : ''}</div>
+            ${s.description ? `<p style="font-size:12.5px; margin:6px 0;">${s.description}</p>` : ''}
+          </div>
+          <button type="button" class="btn danger" onclick="deleteSeriesItem(${s.id})">Удалить</button>
+        </div>
+        <div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--border-color); font-size:12.5px;">
+          ${booksInSeries.length
+            ? booksInSeries.map(b => `<div>• <strong>Том ${b.series_num || 1}:</strong> <span style="cursor:pointer; text-decoration:underline dotted;" onclick="openBookPage(${b.id})">${b.title}</span></div>`).join('')
+            : '<span class="muted-text">Пока нет подключённых книг. Выберите этот цикл при создании или редактировании книги.</span>'}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function deleteSeriesItem(seriesId) {
+  if (!confirm('Удалить цикл? Книги останутся на сайте, но станут одиночными.')) return;
+  const res = await fetch(`/api/series/${seriesId}`, { method: 'DELETE' });
+  if (res.ok) {
+    await loadAllData();
+    renderStudioSeries();
   }
 }
+
+function toggleQuickSeriesBox(prefix) {
+  const box = document.getElementById(`quickSeriesBox-${prefix}`);
+  if (!box) return;
+  box.classList.toggle('hidden');
+  if (!box.classList.contains('hidden')) {
+    document.getElementById(`quickSeriesTitle-${prefix}`)?.focus();
+  }
+}
+
+async function submitQuickSeries(prefix) {
+  if (!requireAuth()) return;
+  const input = document.getElementById(`quickSeriesTitle-${prefix}`);
+  const title = input?.value.trim();
+  if (!title) {
+    alert('Введите название цикла!');
+    return;
+  }
+
+  const user = getCurrentUser();
+  const coauthor = prefix === 'new'
+    ? (document.getElementById('bookCoauthor')?.value.trim() || '')
+    : (document.getElementById('editBookCoauthor')?.value.trim() || '');
+
+  const res = await fetch('/api/series', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, author: user.name, coauthor, description: '' })
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    alert(data.reason || 'Ошибка создания цикла');
+    return;
+  }
+
+  input.value = '';
+  document.getElementById(`quickSeriesBox-${prefix}`)?.classList.add('hidden');
+  await loadAllData();
+
+  // Автоматически выбираем созданный цикл в нужном списке
+  const targetSelect = document.getElementById(prefix === 'new' ? 'bookSeriesSelect' : 'editBookSeriesId');
+  if (targetSelect && data.series_id) {
+    if (prefix === 'edit') {
+      const opt = document.createElement('option');
+      opt.value = data.series_id;
+      opt.textContent = title;
+      targetSelect.appendChild(opt);
+    }
+    targetSelect.value = String(data.series_id);
+  }
+}
+
+function toggleQuickSeriesBox(prefix) {
+  const box = document.getElementById(`quickSeriesBox-${prefix}`);
+  if (!box) return;
+  box.classList.toggle('hidden');
+  if (!box.classList.contains('hidden')) {
+    document.getElementById(`quickSeriesTitle-${prefix}`)?.focus();
+  }
+}
+
+async function submitQuickSeries(prefix) {
+  if (!requireAuth()) return;
+  const input = document.getElementById(`quickSeriesTitle-${prefix}`);
+  const title = input?.value.trim();
+  if (!title) {
+    alert('Введите название цикла!');
+    return;
+  }
+
+  const user = getCurrentUser();
+  const coauthor = prefix === 'new'
+    ? (document.getElementById('bookCoauthor')?.value.trim() || '')
+    : (document.getElementById('editBookCoauthor')?.value.trim() || '');
+
+  const res = await fetch('/api/series', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, author: user.name, coauthor, description: '' })
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    alert(data.reason || 'Ошибка создания цикла');
+    return;
+  }
+
+  input.value = '';
+  document.getElementById(`quickSeriesBox-${prefix}`)?.classList.add('hidden');
+  await loadAllData();
+
+  // Автоматически выбираем созданный цикл в нужном списке
+  const targetSelect = document.getElementById(prefix === 'new' ? 'bookSeriesSelect' : 'editBookSeriesId');
+  if (targetSelect && data.series_id) {
+    if (prefix === 'edit') {
+      const opt = document.createElement('option');
+      opt.value = data.series_id;
+      opt.textContent = title;
+      targetSelect.appendChild(opt);
+    }
+    targetSelect.value = String(data.series_id);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('createSeriesForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!requireAuth()) return;
+    const user = getCurrentUser();
+    const res = await fetch('/api/series', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: document.getElementById('newSeriesTitle').value,
+        author: user.name,
+        coauthor: document.getElementById('newSeriesCoauthor').value,
+        description: document.getElementById('newSeriesDesc').value
+      })
+    });
+    if (res.ok) {
+      e.target.reset();
+      await loadAllData();
+      renderStudioSeries();
+      alert('✅ Цикл создан! Теперь к нему можно подключать книги.');
+    }
+  });
+});
 
 function renderStudioManageBooks() {
   const box = document.getElementById('studioMyBooksManageList');
   if (!box) return;
   const user = getCurrentUser();
-  const myBooks = (appData.books || []).filter(b => b.author === user.name || user.isAdmin);
+  const myBooks = (appData.books || []).filter(b => b.author === user.name || b.coauthor === user.name || user.isAdmin);
 
   if (!myBooks.length) {
     box.innerHTML = '<p class="muted-text">У вас пока нет опубликованных книг. Создайте первую во вкладке «Публикация».</p>';
@@ -1243,13 +1444,32 @@ async function openEditBookModal(bookId) {
       <label class="muted-text">Название книги:
         <input type="text" id="editBookTitle" value="${book.title}" required>
       </label>
-      <div style="display: grid; grid-template-columns: 1fr 84px; gap: 8px;">
-        <label class="muted-text">Цикл книг:
-          <input type="text" id="editBookSeries" value="${book.series_name || ''}" placeholder="Название цикла">
+      <label class="muted-text">Соавтор (никнейм):
+        <input type="text" id="editBookCoauthor" list="allUsersDatalist" value="${book.coauthor || ''}" placeholder="Никнейм соавтора">
+      </label>
+      <div style="display: grid; grid-template-columns: 1fr 42px 74px; gap: 6px; align-items: end;">
+        <label class="muted-text">Подключить к циклу:
+          <select id="editBookSeriesId">
+            <option value="0">Без цикла</option>
+            ${(appData.series || [])
+              .filter(s => s.author === book.author || s.coauthor === book.author || s.author === getCurrentUser().name || getCurrentUser().isAdmin)
+              .map(s => `<option value="${s.id}" ${Number(book.series_id) === Number(s.id) ? 'selected' : ''}>${s.title}</option>`)
+              .join('')}
+          </select>
         </label>
-        <label class="muted-text">№ в цикле:
+        <button type="button" class="btn secondary" style="height: 41px; padding: 0; font-size: 16px; font-weight: 700;" title="Создать новый цикл" onclick="toggleQuickSeriesBox('edit')">+</button>
+        <label class="muted-text">Том №:
           <input type="number" id="editBookSeriesNum" min="1" value="${book.series_num || 1}">
         </label>
+      </div>
+
+      <div id="quickSeriesBox-edit" class="hidden" style="background: var(--bg-main); border: 1px solid var(--accent); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <strong style="font-size: 12.5px;">Новый цикл книг</strong>
+          <button type="button" class="close-banner" style="font-size: 13px;" onclick="toggleQuickSeriesBox('edit')">✕</button>
+        </div>
+        <input type="text" id="quickSeriesTitle-edit" placeholder="Название нового цикла...">
+        <button type="button" class="btn primary" style="padding: 7px 12px; font-size: 12px;" onclick="submitQuickSeries('edit')">Создать и выбрать</button>
       </div>
       <label class="muted-text">Жанры (через запятую):
         <input type="text" id="editBookGenre" value="${book.genre || ''}" required>
@@ -1288,7 +1508,8 @@ async function openEditBookModal(bookId) {
     e.preventDefault();
     const fd = new FormData();
     fd.append('title', document.getElementById('editBookTitle').value);
-    fd.append('series_name', document.getElementById('editBookSeries').value);
+    fd.append('coauthor', document.getElementById('editBookCoauthor').value);
+    fd.append('series_id', document.getElementById('editBookSeriesId').value);
     fd.append('series_num', document.getElementById('editBookSeriesNum').value);
     fd.append('genre', document.getElementById('editBookGenre').value);
     fd.append('description', document.getElementById('editBookDesc').value);

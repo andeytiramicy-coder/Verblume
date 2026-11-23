@@ -134,13 +134,26 @@ def init_db():
     ''')
 
     # === ВСТАВЛЯТЬ СЮДА (с отступом в 4 пробела) ===
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS series (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            author TEXT NOT NULL,
+            coauthor TEXT DEFAULT '',
+            description TEXT DEFAULT '',
+            created_at TEXT
+        )
+    ''')
+
     for col_sql in [
         "ALTER TABLE users ADD COLUMN statuses TEXT DEFAULT '👤 Читатель'",
         "ALTER TABLE users ADD COLUMN bio TEXT DEFAULT ''",
         "ALTER TABLE posts ADD COLUMN group_id INTEGER",
         "ALTER TABLE books ADD COLUMN cover_file TEXT DEFAULT ''",
         "ALTER TABLE books ADD COLUMN series_name TEXT DEFAULT ''",
-        "ALTER TABLE books ADD COLUMN series_num INTEGER DEFAULT 1"
+        "ALTER TABLE books ADD COLUMN series_num INTEGER DEFAULT 1",
+        "ALTER TABLE books ADD COLUMN coauthor TEXT DEFAULT ''",
+        "ALTER TABLE books ADD COLUMN series_id INTEGER DEFAULT 0"
     ]:
         try:
             cur.execute(col_sql)

@@ -178,6 +178,8 @@ async function loadAllData() {
   appData.bans = data.bans;
   appData.users = data.users || [];
   appData.subscriptions = data.subscriptions || [];
+  appData.series = data.series || [];
+  if (typeof refreshStudioSeriesSelectors === 'function') refreshStudioSeriesSelectors();
 
   updateProfileUI();
   if (typeof checkUserNotifications === 'function') checkUserNotifications();

@@ -24,6 +24,15 @@
         <span>Verblume</span>
       </div>
 
+      <!-- Поисковая строка в шапке для мобильной версии -->
+      <div class="mobile-header-search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" style="flex-shrink: 0;">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="mobileHeaderSearchInput" placeholder="Поиск книг, авторов...">
+      </div>
+
       <!-- Блок профиля / Входа -->
       <div class="user-switcher" id="userProfileBox">
         <div id="guestBox" onclick="openAuthModal()" style="cursor: pointer; width: 100%;" title="Нажмите, чтобы войти">
@@ -499,12 +508,33 @@
     <!-- ЭКРАН 4: СТУДИЯ АВТОРА (РЕДАКТОР КНИГ) -->
       <section id="view-more" class="view">
         <div class="card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
-          <div class="auth-tabs" style="margin-bottom: 0; grid-template-columns: repeat(3, 1fr);">
+          <div class="auth-tabs" style="margin-bottom: 0; grid-template-columns: repeat(4, 1fr);">
             <button type="button" class="chat-tab active" id="studioTabBooks" onclick="switchStudioSection('books')">Публикация</button>
+            <button type="button" class="chat-tab" id="studioTabSeries" onclick="switchStudioSection('series')">Циклы</button>
             <button type="button" class="chat-tab" id="studioTabManage" onclick="switchStudioSection('manage')">Мои книги</button>
             <button type="button" class="chat-tab" id="studioTabBlog" onclick="switchStudioSection('blog')">Мой блог</button>
           </div>
           <button type="button" class="btn secondary" onclick="openAuthorSite(appData.currentUser?.username)">Мой мини-сайт</button>
+        </div>
+
+        <!-- Вкладка библиотеки циклов автора -->
+        <div id="studioSeriesSection" class="hidden">
+          <div class="studio-layout">
+            <div class="card">
+              <h3>📚 Создать цикл книг</h3>
+              <p class="muted-text" style="margin-bottom: 10px;">Объединяйте книги в общую серию, чтобы читатели видели порядок томов:</p>
+              <form id="createSeriesForm" class="stack-form">
+                <input type="text" id="newSeriesTitle" placeholder="Название цикла (например: Хроники Архитектора)" required>
+                <input type="text" id="newSeriesCoauthor" list="allUsersDatalist" placeholder="Соавтор цикла (никнейм, если есть)">
+                <textarea id="newSeriesDesc" rows="3" placeholder="Общая аннотация цикла..."></textarea>
+                <button type="submit" class="btn primary">Создать цикл</button>
+              </form>
+            </div>
+            <div class="card">
+              <h3>Мои циклы и подключённые книги</h3>
+              <div id="studioMySeriesList" class="trending-list"></div>
+            </div>
+          </div>
         </div>
 
         <!-- Вкладка управления и редактирования уже написанных книг и глав -->
@@ -563,12 +593,27 @@
                 <input type="hidden" id="bookSubgenre" value="">
                 <input type="hidden" id="bookStyle" value="📖 Традиционный">
 
-                <div style="display: grid; grid-template-columns: 1fr 84px; gap: 8px;">
-                  <div>
-                    <input type="text" id="bookSeriesName" list="authorSeriesDatalist" placeholder="Цикл книг (необязательно)">
-                    <datalist id="authorSeriesDatalist"></datalist>
+                <div>
+                  <input type="text" id="bookCoauthor" list="allUsersDatalist" placeholder="Соавтор (никнейм на сайте, если пишете вдвоём)">
+                  <datalist id="allUsersDatalist"></datalist>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 42px 74px; gap: 6px; align-items: center;">
+                  <select id="bookSeriesSelect" title="Подключить книгу к циклу">
+                    <option value="0">Без цикла (одиночная книга)</option>
+                  </select>
+                  <button type="button" class="btn secondary" style="padding: 10px 0; font-size: 16px; font-weight: 700;" title="Создать новый цикл прямо здесь" onclick="toggleQuickSeriesBox('new')">+</button>
+                  <input type="number" id="bookSeriesNum" min="1" value="1" title="Номер тома в цикле" placeholder="№">
+                </div>
+
+                <!-- Быстрое создание цикла прямо в окне книги -->
+                <div id="quickSeriesBox-new" class="hidden" style="background: var(--bg-main); border: 1px solid var(--accent); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+                  <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <strong style="font-size: 12.5px;">Новый цикл книг</strong>
+                    <button type="button" class="close-banner" style="font-size: 13px;" onclick="toggleQuickSeriesBox('new')">✕</button>
                   </div>
-                  <input type="number" id="bookSeriesNum" min="1" value="1" title="Номер книги в цикле" placeholder="№">
+                  <input type="text" id="quickSeriesTitle-new" placeholder="Название нового цикла...">
+                  <button type="button" class="btn primary" style="padding: 7px 12px; font-size: 12px;" onclick="submitQuickSeries('new')">Создать и выбрать</button>
                 </div>
 
                 <label class="muted-text">🖼️ Обложка книги (.jpg, .png, .webp):

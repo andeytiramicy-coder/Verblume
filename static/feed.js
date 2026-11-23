@@ -79,7 +79,7 @@ function renderBookCardHTML(b, extraBadge = '') {
       </div>
       <div class="home-book-meta">
         <div class="home-book-title">${b.title}</div>
-        <div class="muted-text" style="font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${b.author}</div>
+        <div class="muted-text" style="font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${b.coauthor ? `${b.author}, ${b.coauthor}` : b.author}</div>
         <div style="display:flex; align-items:center; gap:8px; margin-top:4px; font-size:11px; color:var(--text-muted);">
           <span style="display:inline-flex; align-items:center; gap:3px;">${UI_ICONS.heart} ${b.likes || 0}</span>
           <span>• ${b.chapters_count || 1} гл.</span>
@@ -561,7 +561,8 @@ async function toggleAuthorSubscribe(authorName) {
 function renderAuthorSite(authorName) {
   const user = getCurrentUser();
   const profile = (appData.users || []).find(u => u.username === authorName);
-  const authorBooks = appData.books.filter(b => b.author === authorName);
+  const authorBooks = appData.books.filter(b => b.author === authorName || b.coauthor === authorName);
+
   const authorPosts = appData.posts.filter(p => p.user_name === authorName);
 
   const subsList = (appData.subscriptions || []).filter(s => s.author_name === authorName);
@@ -1208,7 +1209,9 @@ async function openBookPage(bookId) {
         ${book.series_name ? `<div style="margin-bottom:6px;"><span class="status-mini-badge">📚 Цикл: ${book.series_name} • Книга №${book.series_num || 1}</span></div>` : ''}
         <h2 style="margin-bottom: 6px;">${book.title}</h2>
         <div style="margin-bottom: 10px; font-size: 14px;">
-          Автор: <strong style="cursor: pointer; text-decoration: underline dotted;" onclick="openAuthorSite('${book.author}')">${book.author}</strong>
+          ${book.coauthor ? 'Авторы' : 'Автор'}:
+          <strong style="cursor: pointer; text-decoration: underline dotted;" onclick="openAuthorSite('${book.author}')">${book.author}</strong>
+          ${book.coauthor ? ` и <strong style="cursor: pointer; text-decoration: underline dotted;" onclick="openAuthorSite('${book.coauthor}')">${book.coauthor}</strong>` : ''}
           <span class="muted-text" style="margin-left: 10px;">• ${(book.chars_count || 0).toLocaleString('ru-RU')} зн.</span>
         </div>
 
@@ -1244,9 +1247,12 @@ async function openBookPage(bookId) {
     </div>
 
     ${(() => {
-      if (!book.series_name) return '';
+      const hasSeries = Number(book.series_id) > 0 || Boolean(book.series_name);
+      if (!hasSeries) return '';
       const seriesBooks = (appData.books || [])
-        .filter(x => x.series_name && x.series_name.toLowerCase() === book.series_name.toLowerCase())
+        .filter(x => Number(book.series_id) > 0
+          ? Number(x.series_id) === Number(book.series_id)
+          : (x.series_name && x.series_name.toLowerCase() === book.series_name.toLowerCase()))
         .sort((a, b) => (a.series_num || 1) - (b.series_num || 1));
       if (seriesBooks.length <= 1) return '';
       return `

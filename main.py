@@ -230,6 +230,7 @@ def api_init():
     groups = [dict(row) for row in conn.execute('SELECT * FROM groups ORDER BY id DESC').fetchall()]
     group_members = [dict(row) for row in conn.execute('SELECT * FROM group_members').fetchall()]
     subscriptions = [dict(row) for row in conn.execute('SELECT * FROM subscriptions').fetchall()]
+    series_list = [dict(row) for row in conn.execute('SELECT * FROM series ORDER BY id DESC').fetchall()]
     users = [dict(row) for row in conn.execute(
         'SELECT id, username, email, role, warnings, is_banned, ban_reason, avatar_file, statuses, bio FROM users'
     ).fetchall()]
@@ -254,6 +255,8 @@ def api_add_book():
     chars = int(request.form.get('chars_count', 50000))
     color = request.form.get('color', '#2563eb')
     cover_file = request.form.get('cover_file', '').strip()
+    coauthor = request.form.get('coauthor', '').strip()
+    series_id = int(request.form.get('series_id') or 0)
     series_name = request.form.get('series_name', '').strip()
     series_num = int(request.form.get('series_num') or 1)
     description = request.form.get('description')
@@ -278,11 +281,19 @@ def api_add_book():
 
     conn = get_db()
     cur = conn.cursor()
+    if series_id > 0:
+        s_row = cur.execute('SELECT title FROM series WHERE id = ?', (series_id,)).fetchone()
+        if s_row:
+            series_name = s_row['title']
+
     cur.execute('''
-        INSERT INTO books (title, author, genre, chars_count, color, video_file, cover_file, series_name, series_num, description, teaser, likes)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
-    ''', (title, author, genre, chars, color, video_filename, cover_file, series_name, series_num, description, teaser))
+        INSERT INTO books (title, author, coauthor, genre, chars_count, color, video_file, cover_file, series_id, series_name, series_num, description, teaser, likes)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+    ''', (title, author, coauthor, genre, chars, color, video_filename, cover_file, series_id, series_name, series_num, description, teaser))
     book_id = cur.lastrowid
+
+    if coauthor and coauthor != author:
+        add_notification(conn, coauthor, author, f'{author} указал(а) вас соавтором книги «{title}»', 'book', book_id)
 
     cur.execute('INSERT INTO channels (book_id, name, is_locked) VALUES (?, ?, 1)', (book_id, '📢 Анонсы автора'))
     cur.execute('INSERT INTO channels (book_id, name, is_locked) VALUES (?, ?, 0)', (book_id, '💬 Общий чат'))
@@ -1180,13 +1191,22 @@ def api_manage_book(book_id):
         return jsonify({'status': 'error', 'reason': 'Книга не найдена'}), 404
 
     title = request.form.get('title', book['title']).strip()
+    coauthor = request.form.get('coauthor', '').strip()
     genre = request.form.get('genre', book['genre']).strip()
     color = request.form.get('color', book['color']).strip()
+    series_id = int(request.form.get('series_id') or 0)
     series_name = request.form.get('series_name', '').strip()
     series_num = int(request.form.get('series_num') or 1)
     description = request.form.get('description', book['description']).strip()
     teaser = request.form.get('teaser', book['teaser']).strip()
     cover_file = book['cover_file'] or ''
+
+    if series_id > 0:
+        s_row = conn.execute('SELECT title FROM series WHERE id = ?', (series_id,)).fetchone()
+        if s_row:
+            series_name = s_row['title']
+    else:
+        series_name = ''
 
     if 'cover' in request.files:
         c_file = request.files['cover']
@@ -1199,9 +1219,11 @@ def api_manage_book(book_id):
 
     conn.execute('''
         UPDATE books
-        SET title = ?, genre = ?, color = ?, cover_file = ?, series_name = ?, series_num = ?, description = ?, teaser = ?
+        SET title = ?, coauthor = ?, genre = ?, color = ?, cover_file = ?, series_id = ?, series_name = ?, series_num = ?, description = ?, teaser = ?
         WHERE id = ?
-    ''', (title, genre, color, cover_file, series_name, series_num, description, teaser, book_id))
+    ''', (title, coauthor, genre, color, cover_file, series_id, series_name, series_num, description, teaser, book_id))
+    if coauthor and coauthor != (book['coauthor'] or '') and coauthor != book['author']:
+        add_notification(conn, coauthor, book['author'], f"{book['author']} добавил(а) вас соавтором книги «{title}»", 'book', book_id)
     conn.commit()
     conn.close()
     return jsonify({'status': 'ok'})
@@ -1231,6 +1253,41 @@ def api_manage_chapter(chapter_id):
     conn.execute('UPDATE chapters SET title = ?, content_html = ?, chars_count = ? WHERE id = ?',
                  (title, content_html, new_chars, chapter_id))
     conn.execute('UPDATE books SET chars_count = MAX(0, chars_count + ?) WHERE id = ?', (diff, ch['book_id']))
+    conn.commit()
+    conn.close()
+    return jsonify({'status': 'ok'})
+
+
+@app.route('/api/series', methods=['POST'])
+def api_create_series():
+    data = request.json or {}
+    title = data.get('title', '').strip()
+    author = data.get('author', '').strip()
+    coauthor = data.get('coauthor', '').strip()
+    description = data.get('description', '').strip()
+    if not title or not author:
+        return jsonify({'status': 'error', 'reason': 'Укажите название цикла'}), 400
+
+    now = datetime.now().strftime('%d.%m.%Y')
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute(
+        'INSERT INTO series (title, author, coauthor, description, created_at) VALUES (?, ?, ?, ?, ?)',
+        (title, author, coauthor, description, now)
+    )
+    sid = cur.lastrowid
+    if coauthor and coauthor != author:
+        add_notification(conn, coauthor, author, f'{author} пригласил(а) вас соавтором в цикл «{title}»')
+    conn.commit()
+    conn.close()
+    return jsonify({'status': 'ok', 'series_id': sid})
+
+
+@app.route('/api/series/<int:series_id>', methods=['DELETE'])
+def api_delete_series(series_id):
+    conn = get_db()
+    conn.execute('UPDATE books SET series_id = 0, series_name = "" WHERE series_id = ?', (series_id,))
+    conn.execute('DELETE FROM series WHERE id = ?', (series_id,))
     conn.commit()
     conn.close()
     return jsonify({'status': 'ok'})
