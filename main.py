@@ -843,6 +843,183 @@ def api_generate_cover():
         return jsonify({'status': 'error', 'reason': f'Ошибка генерации обложки: {str(e)}'}), 500
 
 
+def split_plain_text_to_chapters(text):
+    import re
+    lines = [l.strip() for l in text.splitlines() if l.strip()]
+    chapter_re = re.compile(r'^(глава|часть|пролог|эпилог|chapter|part)\b.*', re.IGNORECASE)
+
+    chapters = []
+    cur_title = 'Глава 1'
+    cur_paras = []
+
+    for line in lines:
+        if len(line) < 80 and chapter_re.match(line):
+            if cur_paras:
+                html_body = ''.join(f'<p>{p}</p>' for p in cur_paras)
+                chapters.append({
+                    'title': cur_title,
+                    'content_html': html_body,
+                    'chars_count': sum(len(p) for p in cur_paras)
+                })
+                cur_paras = []
+            cur_title = line
+        else:
+            cur_paras.append(line)
+
+    if cur_paras:
+        html_body = ''.join(f'<p>{p}</p>' for p in cur_paras)
+        chapters.append({
+            'title': cur_title,
+            'content_html': html_body,
+            'chars_count': sum(len(p) for p in cur_paras)
+        })
+
+    return chapters
+
+
+@app.route('/api/import_book_file', methods=['POST'])
+def api_import_book_file():
+    import re
+    import io
+    import zipfile
+    import xml.etree.ElementTree as ET
+
+    if 'file' not in request.files:
+        return jsonify({'status': 'error', 'reason': 'Файл не выбран'}), 400
+
+    file = request.files['file']
+    filename = (file.filename or '').lower()
+    raw_bytes = file.read()
+
+    if not raw_bytes:
+        return jsonify({'status': 'error', 'reason': 'Файл пустой'}), 400
+
+    chapters = []
+    detected_title = os.path.splitext(file.filename or 'Без названия')[0]
+
+    try:
+        # 1. Формат FB2 или FB2.ZIP
+        if filename.endswith('.fb2') or filename.endswith('.fb2.zip') or filename.endswith('.zip'):
+            xml_bytes = raw_bytes
+            if filename.endswith('.zip'):
+                with zipfile.ZipFile(io.BytesIO(raw_bytes)) as zf:
+                    fb2_names = [n for n in zf.namelist() if n.lower().endswith('.fb2')]
+                    if not fb2_names:
+                        return jsonify({'status': 'error', 'reason': 'Внутри ZIP-архива не найден файл .fb2'}), 400
+                    xml_bytes = zf.read(fb2_names[0])
+
+            root = ET.fromstring(xml_bytes)
+            title_el = root.find('.//{*}book-title')
+            if title_el is not None and title_el.text:
+                detected_title = title_el.text.strip()
+
+            body = root.find('.//{*}body')
+            sections = body.findall('{*}section') if body is not None else []
+
+            if sections:
+                for idx, sec in enumerate(sections, 1):
+                    sec_title_el = sec.find('{*}title')
+                    ch_title = ''.join(sec_title_el.itertext()).strip() if sec_title_el is not None else f'Глава {idx}'
+                    ch_title = re.sub(r'\s+', ' ', ch_title) or f'Глава {idx}'
+
+                    paras = []
+                    for p in sec.findall('.//{*}p'):
+                        p_text = ''.join(p.itertext()).strip()
+                        if p_text:
+                            paras.append(f'<p>{p_text}</p>')
+                    if paras:
+                        html_body = ''.join(paras)
+                        plain_len = len(re.sub(r'<[^>]+>', '', html_body))
+                        chapters.append({'title': ch_title, 'content_html': html_body, 'chars_count': plain_len})
+
+        # 2. Формат DOCX (Word)
+        elif filename.endswith('.docx'):
+            with zipfile.ZipFile(io.BytesIO(raw_bytes)) as zf:
+                doc_xml = zf.read('word/document.xml')
+            root = ET.fromstring(doc_xml)
+            paragraphs = []
+            for p in root.findall('.//{*}p'):
+                texts = [t.text for t in p.findall('.//{*}t') if t.text]
+                line = ''.join(texts).strip()
+                if line:
+                    paragraphs.append(line)
+            full_text = '\n'.join(paragraphs)
+            chapters = split_plain_text_to_chapters(full_text)
+
+        # 3. Формат TXT
+        elif filename.endswith('.txt'):
+            try:
+                full_text = raw_bytes.decode('utf-8')
+            except UnicodeDecodeError:
+                full_text = raw_bytes.decode('cp1251', errors='replace')
+            chapters = split_plain_text_to_chapters(full_text)
+
+        else:
+            return jsonify({'status': 'error', 'reason': 'Поддерживаются форматы: .txt, .docx, .fb2, .fb2.zip'}), 400
+
+    except Exception as e:
+        return jsonify({'status': 'error', 'reason': f'Не удалось прочитать файл: {str(e)}'}), 400
+
+    if not chapters:
+        return jsonify({'status': 'error', 'reason': 'В файле не найдено текста'}), 400
+
+    # Автоматическая проверка на дубликаты и запрещённые ссылки
+    all_plain = ' '.join(re.sub(r'<[^>]+>', ' ', c['content_html']) for c in chapters)
+    conn = get_db()
+    existing_books = conn.execute('SELECT title, author FROM books').fetchall()
+    conn.close()
+
+    warnings = []
+    for b in existing_books:
+        if b['title'].strip().lower() == detected_title.strip().lower():
+            warnings.append(f"Книга с названием «{b['title']}» уже есть на сайте (автор: {b['author']}).")
+
+    if re.search(r'http[s]?://\S+\.(xyz|top|casino|bet)|казино\s+онлайн|ставки\s+на\s+спорт', all_plain, re.IGNORECASE):
+        warnings.append('Обнаружены подозрительные рекламные ссылки или спам-фразы.')
+
+    total_chars = sum(c['chars_count'] for c in chapters)
+    return jsonify({
+        'status': 'ok',
+        'detected_title': detected_title,
+        'chapters': chapters,
+        'total_chars': total_chars,
+        'check_passed': len(warnings) == 0,
+        'warnings': warnings
+    })
+
+
+@app.route('/api/books/<int:book_id>/bulk_chapters', methods=['POST'])
+def api_bulk_add_chapters(book_id):
+    data = request.json or {}
+    chapters = data.get('chapters', [])
+    if not chapters:
+        return jsonify({'status': 'error', 'reason': 'Список глав пуст'}), 400
+
+    conn = get_db()
+    last = conn.execute('SELECT MAX(chapter_num) as max_num FROM chapters WHERE book_id = ?', (book_id,)).fetchone()
+    next_num = (last['max_num'] or 0) + 1
+    now_full = datetime.now().strftime('%d.%m.%Y %H:%M')
+
+    added_chars = 0
+    for ch in chapters:
+        title = (ch.get('title') or f'Глава {next_num}').strip()
+        html = (ch.get('content_html') or '').strip()
+        chars = int(ch.get('chars_count') or 0)
+        if not html:
+            continue
+        conn.execute('''
+            INSERT INTO chapters (book_id, chapter_num, title, content_html, chars_count, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+        ''', (book_id, next_num, title, html, chars, now_full))
+        added_chars += chars
+        next_num += 1
+
+    conn.execute('UPDATE books SET chars_count = chars_count + ? WHERE id = ?', (added_chars, book_id))
+    conn.commit()
+    conn.close()
+    return jsonify({'status': 'ok', 'added_count': len(chapters), 'added_chars': added_chars})
+
+
 if __name__ == '__main__':
     init_db()
     app.run(host='0.0.0.0', port=5000)

@@ -566,7 +566,24 @@
 
               <div class="toolbar-divider"></div>
 
+              <input type="file" id="importBookFileInput" accept=".txt,.docx,.fb2,.zip" class="hidden" onchange="handleBookFileImport(this)">
+              <button type="button" class="tool-btn" style="border-color: var(--accent); color: var(--accent); font-weight: 600;" onclick="document.getElementById('importBookFileInput').click()">📂 Импорт (.txt, .docx, .fb2)</button>
+
               <button type="button" class="tool-btn" title="Очистить черновик" onclick="clearEditorDraft()" style="margin-left: auto; color: #ef4444;">🗑️</button>
+            </div>
+
+            <!-- Панель результата импорта и автоматической проверки файла -->
+            <div id="importResultPanel" class="ai-helper-panel hidden">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <strong id="importFileHeading">Файл загружен</strong>
+                <button type="button" class="close-banner" onclick="document.getElementById('importResultPanel').classList.add('hidden')">✕</button>
+              </div>
+              <div id="importCheckStatus" style="font-size: 12.5px; margin-bottom: 10px; padding: 8px 10px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-color);"></div>
+              <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                <select id="importChapterPicker" style="width: auto; min-width: 190px;"></select>
+                <button type="button" class="btn secondary" style="padding: 6px 12px; font-size: 12px;" onclick="loadSelectedImportedChapter()">Вставить выбранную главу в редактор</button>
+                <button type="button" class="btn primary" id="bulkImportAllBtn" style="padding: 6px 12px; font-size: 12px;" onclick="bulkUploadImportedChapters()">Загрузить все главы в книгу разом</button>
+              </div>
             </div>
 
                         <!-- Лист бумаги для написания текста -->
@@ -1040,6 +1057,6 @@
   <script src="{{ url_for('static', filename='state.js', v='13') }}"></script>
   <script src="{{ url_for('static', filename='feed.js', v='13') }}"></script>
   <script src="{{ url_for('static', filename='messenger.js', v='13') }}"></script>
-  <script src="{{ url_for('static', filename='app.js', v='13') }}"></script>
+  <script src="{{ url_for('static', filename='app.js', v='14') }}"></script>
 </body>
 </html>

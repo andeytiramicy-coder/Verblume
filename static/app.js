@@ -540,6 +540,119 @@ function updateEditorStats() {
   if (status) status.textContent = 'Черновик сохранён ✓';
 }
 
+// === ИМПОРТ КНИГИ ИЗ ФАЙЛА И ПРОВЕРКА ===
+let importedFileData = null;
+
+async function handleBookFileImport(inputEl) {
+  const file = inputEl.files?.[0];
+  if (!file) return;
+
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const panel = document.getElementById('importResultPanel');
+  const heading = document.getElementById('importFileHeading');
+  const statusBox = document.getElementById('importCheckStatus');
+  panel?.classList.remove('hidden');
+  if (heading) heading.textContent = `Обработка файла «${file.name}»...`;
+  if (statusBox) statusBox.textContent = 'Разбираем главы и проверяем текст...';
+
+  try {
+    const res = await fetch('/api/import_book_file', { method: 'POST', body: formData });
+    const data = await res.json();
+    inputEl.value = '';
+
+    if (!res.ok) {
+      if (heading) heading.textContent = 'Ошибка импорта';
+      if (statusBox) statusBox.innerHTML = `<span style="color:#f87171;">${data.reason || 'Не удалось прочитать файл'}</span>`;
+      return;
+    }
+
+    importedFileData = data;
+    if (heading) {
+      heading.textContent = `«${data.detected_title}» • Найдено глав: ${data.chapters.length} (${data.total_chars.toLocaleString('ru-RU')} зн.)`;
+    }
+
+    // Если поле названия новой книги пустое — подставляем название из файла
+    const titleInput = document.getElementById('bookTitle');
+    if (titleInput && !titleInput.value.trim()) {
+      titleInput.value = data.detected_title;
+    }
+
+    // Выводим результат проверки
+    if (data.check_passed) {
+      statusBox.innerHTML = `<span style="color:#10b981; font-weight:600;">✓ Проверка пройдена:</span> дубликатов и запрещённого контента не обнаружено.`;
+    } else {
+      statusBox.innerHTML = `<span style="color:#f59e0b; font-weight:600;">⚠️ Замечания проверки:</span> ${data.warnings.join(' ')}`;
+    }
+
+    const picker = document.getElementById('importChapterPicker');
+    if (picker) {
+      picker.innerHTML = data.chapters.map((ch, idx) =>
+        `<option value="${idx}">${ch.title} (${ch.chars_count.toLocaleString('ru-RU')} зн.)</option>`
+      ).join('');
+    }
+
+    // Если глава всего одна — сразу вставляем её в редактор
+    if (data.chapters.length === 1) {
+      loadSelectedImportedChapter();
+    }
+  } catch {
+    if (statusBox) statusBox.textContent = 'Ошибка связи с сервером при загрузке файла.';
+  }
+}
+
+function loadSelectedImportedChapter() {
+  if (!importedFileData?.chapters?.length) return;
+  const idx = Number(document.getElementById('importChapterPicker')?.value || 0);
+  const ch = importedFileData.chapters[idx];
+  if (!ch) return;
+
+  const titleInput = document.getElementById('chapterTitleInput');
+  const editor = document.getElementById('bookWordEditor');
+  if (titleInput) titleInput.value = ch.title;
+  if (editor) {
+    editor.innerHTML = ch.content_html;
+    updateEditorStats();
+  }
+}
+
+async function bulkUploadImportedChapters() {
+  if (!requireAuth() || !importedFileData?.chapters?.length) return;
+
+  // Переключаем в режим «Добавить главу», чтобы выбрать целевую книгу, если ещё не выбрана
+  if (studioMode !== 'chapter') {
+    switchStudioMode('chapter');
+  }
+
+  const bookId = document.getElementById('studioExistingBookSelect')?.value;
+  if (!bookId) {
+    alert('Сначала создайте книгу (название, жанр и обложку) или выберите существующую в списке слева!');
+    return;
+  }
+
+  const btn = document.getElementById('bulkImportAllBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Загружаем главы...'; }
+
+  try {
+    const res = await fetch(`/api/books/${bookId}/bulk_chapters`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chapters: importedFileData.chapters })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      await loadAllData();
+      document.getElementById('importResultPanel')?.classList.add('hidden');
+      alert(`✅ Успешно загружено глав: ${data.added_count}!`);
+    } else {
+      alert(data.reason || 'Ошибка массовой загрузки');
+    }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Загрузить все главы в книгу разом'; }
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   const editor = document.getElementById('bookWordEditor');
   if (editor) {
