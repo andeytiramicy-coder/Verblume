@@ -171,6 +171,28 @@
           </div>
         </div>
 
+        <div class="card">
+          <h3>Настройки помощника Блума</h3>
+          <p class="muted-text" style="margin-bottom: 12px;">Управляйте поведением котика в углу экрана:</p>
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <label class="status-option-card" style="align-items: center;">
+              <input type="checkbox" id="settingCatSilent" onchange="updateCatSettings()">
+              <div>
+                <strong>Тихий режим (не всплывать самому)</strong>
+                <div class="muted-text" style="font-size: 11.5px;">Котик молча сидит в углу и отвечает только тогда, когда вы сами на него нажмёте</div>
+              </div>
+            </label>
+
+            <label class="status-option-card" style="align-items: center;">
+              <input type="checkbox" id="settingCatHidden" onchange="updateCatSettings()">
+              <div>
+                <strong>Полностью убрать помощника с сайта</strong>
+                <div class="muted-text" style="font-size: 11.5px;">Скрыть котика со всех страниц (вернуть можно здесь в любой момент)</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
        </section>
       <!-- ЭКРАН ПРОФИЛЯ ПОЛЬЗОВАТЕЛЯ -->
       <section id="view-account" class="view">
@@ -732,6 +754,7 @@
           </div>
         </div>
         <div style="display: flex; gap: 6px; align-items: center;">
+          <button type="button" class="tool-btn" id="quickMuteCatBtn" style="padding: 2px 7px; font-size: 11px;" title="Включить/выключить всплывающие реплики" onclick="toggleCatSilentQuick()">Тихо</button>
           <button type="button" class="tool-btn" style="padding: 2px 7px; font-size: 11px;" title="Экскурсия по сайту" onclick="startMascotTour()">Гид</button>
           <button type="button" class="close-banner" onclick="toggleMascotChat()">✕</button>
         </div>

@@ -1080,74 +1080,106 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-// === ЛОГИКА ИИ-ПОМОЩНИКА В СТУДИИ ===
-async function runAiHelper(action) {
-  const editor = document.getElementById('bookWordEditor');
-  const resultWrap = document.getElementById('aiResultWrap');
-  const resultText = document.getElementById('aiResultText');
-  const customPrompt = document.getElementById('aiCustomPrompt')?.value.trim() || '';
-
-  if (action === 'custom' && !customPrompt) {
-    alert('Введите свой запрос для ИИ-помощника!');
-    return;
-  }
-
-  // Берём выделенный фрагмент текста или весь текст главы
-  const selection = window.getSelection()?.toString().trim();
-  const textToSend = selection || editor?.innerText.trim() || '';
-
-  resultWrap.classList.remove('hidden');
-  resultText.textContent = '⏳ ИИ-соавтор пишет ответ...';
-
-  try {
-    const res = await fetch('/api/ai_helper', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action,
-        text: textToSend,
-        custom_prompt: customPrompt
-      })
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      resultText.textContent = `⚠️ ${data.reason}`;
-      return;
-    }
-    resultText.textContent = data.result;
-  } catch (err) {
-    resultText.textContent = '⚠️ Ошибка соединения с сервером.';
-  }
-}
-
-function insertAiResult() {
-  const text = document.getElementById('aiResultText')?.textContent.trim();
-  if (!text || text.startsWith('⏳') || text.startsWith('⚠️')) return;
-
-  const editor = document.getElementById('bookWordEditor');
-  editor.focus();
-  const formattedHtml = text.split('\n').filter(Boolean).map(p => `<p>${p}</p>`).join('');
-  document.execCommand('insertHTML', false, formattedHtml);
-  updateEditorStats();
-}
-
-// === ЧАСТЬ 1: 3D-МОДЕЛЬ КОТИКА БЛУМА И ШАПОЧКИ (THREE.JS) ===
+// === ЧАСТЬ 1: 2.5D-КОТИК БЛУМ, ШАПОЧКИ И ОБЛАЧКО ===
 let bloomState = JSON.parse(localStorage.getItem('verblume_bloom_state') || 'null') || {
   fish: 3, xp: 0, hunger: 80, mood: 85, hat: 'none', isSleeping: false
 };
 
-
-function applyBloomHatMesh() {
-  const activeHat = bloom3D.isReadingBook ? 'glasses' : bloomState.hat;
-  Object.entries(bloom3D.hatsMeshes).forEach(([key, mesh]) => {
-    if (mesh) mesh.visible = (key === activeHat);
-  });
+function saveBloomState() {
+  localStorage.setItem('verblume_bloom_state', JSON.stringify(bloomState));
+  if (typeof updateBloomCareUI === 'function') updateBloomCareUI();
 }
 
-// === ЧАСТЬ 2: ОБЛАЧКО, ЧТЕНИЕ В ПАУЗЕ, ШОРТСЫ И ЭКСКУРСИЯ ===
+function getBloomLevel() {
+  return Math.floor((bloomState.xp || 0) / 30) + 1;
+}
+
+const BLOOM_HATS = [
+  { id: 'none', name: 'Без шапочки', minLvl: 1 },
+  { id: 'glasses', name: 'Очки читателя', minLvl: 1 },
+  { id: 'scarf', name: 'Уютный шарфик', minLvl: 1 },
+  { id: 'beret', name: 'Берет писателя', minLvl: 2 },
+  { id: 'wizard', name: 'Шляпа мага', minLvl: 3 },
+  { id: 'crown', name: 'Корона книголюба', minLvl: 4 }
+];
+
+let bloom3D = { isReadingBook: false, readingBookObj: null, isLaserActive: false };
+
+function initCat3DModel() {
+  const stage = document.getElementById('cat3dBtn');
+  if (!stage || stage.dataset.ready) return;
+  stage.dataset.ready = '1';
+
+  applyBloomHatMesh();
+
+  window.addEventListener('mousemove', (e) => {
+    if (bloom3D.isLaserActive) {
+      const dot = document.getElementById('bloomLaserDot');
+      if (dot) { dot.style.left = `${e.clientX}px`; dot.style.top = `${e.clientY}px`; }
+    }
+    if (bloomState.isSleeping || bloom3D.isReadingBook) return;
+
+    const rect = stage.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const dx = Math.max(-1, Math.min(1, (e.clientX - cx) / 280));
+    const dy = Math.max(-1, Math.min(1, (e.clientY - cy) / 280));
+
+    const shiftX = (dx * 2.8).toFixed(1);
+    const shiftY = (dy * 2.2).toFixed(1);
+    document.getElementById('bloomPupilL')?.setAttribute('transform', `translate(${shiftX}, ${shiftY})`);
+    document.getElementById('bloomPupilR')?.setAttribute('transform', `translate(${shiftX}, ${shiftY})`);
+  }, { passive: true });
+
+  setInterval(() => {
+    if (bloomState.isSleeping) return;
+    setBloomEyesClosed(true);
+    setTimeout(() => { if (!bloomState.isSleeping) setBloomEyesClosed(false); }, 160);
+  }, 4200);
+}
+
+function setBloomEyesClosed(closed) {
+  const norm = document.getElementById('bloomEyesNormal');
+  const clos = document.getElementById('bloomEyesClosed');
+  if (norm) norm.style.display = closed ? 'none' : 'inline';
+  if (clos) clos.style.display = closed ? 'inline' : 'none';
+}
+
+function triggerBloomJump() {
+  const stage = document.getElementById('cat3dBtn');
+  if (!stage) return;
+  stage.classList.remove('is-jumping');
+  void stage.offsetWidth;
+  stage.classList.add('is-jumping');
+}
+
+function applyBloomHatMesh() {
+  const isStudio = document.body.dataset.view === 'more';
+  const activeHat = bloom3D.isReadingBook ? 'glasses' : (isStudio && bloomState.hat === 'none' ? 'beret' : bloomState.hat);
+
+  ['glasses', 'scarf', 'beret', 'wizard', 'crown'].forEach(key => {
+    const el = document.getElementById(`hat-${key}`);
+    if (el) el.style.display = (key === activeHat) ? 'inline' : 'none';
+  });
+
+  const bookEl = document.getElementById('bloomBookGroup');
+  const coverEl = document.getElementById('bloomBookCover');
+  if (bookEl) bookEl.setAttribute('class', bloom3D.isReadingBook ? 'bloom-book-reading' : 'bloom-book-rest');
+  if (coverEl && bloom3D.readingBookObj?.color) {
+    coverEl.setAttribute('fill', bloom3D.isReadingBook ? bloom3D.readingBookObj.color : '#1e293b');
+  }
+
+  const zzzEl = document.getElementById('bloomZzz');
+  if (zzzEl) zzzEl.style.display = bloomState.isSleeping ? 'inline' : 'none';
+  setBloomEyesClosed(Boolean(bloomState.isSleeping));
+}
+
 let bubbleAutoHideTimer = null;
 
-function showMascotBubble(text, actions = [], autoHideMs = 9000) {
+function showMascotBubble(text, actions = [], autoHideMs = 10000) {
+  if (localStorage.getItem('verblume_cat_silent') === '1' || localStorage.getItem('verblume_cat_hidden') === '1') {
+    return;
+  }
   const chatBox = document.getElementById('mascotChatBox');
   const tourCard = document.getElementById('mascotTourCard');
   if ((chatBox && !chatBox.classList.contains('hidden')) || (tourCard && !tourCard.classList.contains('hidden'))) return;
@@ -1179,7 +1211,49 @@ function hideMascotBubble() {
   document.getElementById('mascotSpeechBubble')?.classList.add('hidden');
 }
 
-// 30 секунд бездействия -> кот достаёт книгу с сайта и читает
+// === ЧАСТЬ 2: РЕЖИМ СТУДИИ, ПАУЗА ЗА КНИГОЙ, ШОРТСЫ И ЭКСКУРСИЯ ===
+function updateBloomQuickPills() {
+  const pillsBox = document.querySelector('.mascot-quick-pills');
+  const input = document.getElementById('mascotInput');
+  if (!pillsBox) return;
+
+  const isStudio = document.body.dataset.view === 'more';
+  if (isStudio) {
+    if (input) input.placeholder = 'Попроси Блума дописать сцену или поправить текст...';
+    pillsBox.innerHTML = `
+      <button type="button" onclick="askMascotQuick('Продолжи сцену на 1–2 абзаца в стиле моего текста')">✍️ Продолжить сцену</button>
+      <button type="button" onclick="askMascotQuick('Улучши стиль и образность этого фрагмента')">🪄 Улучшить текст</button>
+      <button type="button" onclick="askMascotQuick('Придумай 3 идеи поворота сюжета')">💡 Идеи сюжета</button>
+    `;
+  } else {
+    if (input) input.placeholder = 'Спроси котика о сайте или книгах...';
+    pillsBox.innerHTML = `
+      <button type="button" onclick="askMascotQuick('Посоветуй интересную книгу с сайта')">Посоветуй книгу</button>
+      <button type="button" onclick="askMascotQuick('Где выложить свою книгу?')">Как издать книгу?</button>
+      <button type="button" onclick="askMascotQuick('Как сменить тему оформления?')">Темы</button>
+    `;
+  }
+}
+
+const _baseSwitchView = window.switchView;
+window.switchView = function(viewName) {
+  if (typeof _baseSwitchView === 'function') _baseSwitchView(viewName);
+  applyBloomHatMesh();
+  updateBloomQuickPills();
+
+  if (viewName === 'more' && !localStorage.getItem('verblume_cat_studio_intro')) {
+    localStorage.setItem('verblume_cat_studio_intro', '1');
+    triggerBloomJump();
+    setTimeout(() => {
+      showMascotBubble(
+        'Мяу! Я теперь твой ИИ-помощник по текстам! Могу продолжить сцену, улучшить стиль или придумать сюжет. Нажми на меня!',
+        [{ label: 'Открыть ИИ-чат', onClick: () => toggleMascotChat() }],
+        14000
+      );
+    }, 400);
+  }
+};
+
 let idleSeconds = 0;
 function resetUserIdleTimer() {
   idleSeconds = 0;
@@ -1195,18 +1269,17 @@ function resetUserIdleTimer() {
 setInterval(() => {
   const widget = document.getElementById('mascotWidget');
   if (!widget || widget.classList.contains('is-touring') || widget.classList.contains('is-peeking')) return;
-  if (bloomState.isSleeping || bloom3D.isReadingBook) return;
+  if (bloomState.isSleeping || bloom3D.isReadingBook || document.body.dataset.view === 'more') return;
 
   idleSeconds++;
   if (idleSeconds >= 30 && appData.books && appData.books.length > 0) {
     const randomBook = appData.books[Math.floor(Math.random() * appData.books.length)];
     bloom3D.isReadingBook = true;
     bloom3D.readingBookObj = randomBook;
-    if (bloom3D.bookCoverMat && randomBook.color) bloom3D.bookCoverMat.color.set(randomBook.color);
     applyBloomHatMesh();
 
     showMascotBubble(
-      `Мур-р... Пока ты отдыхаешь, я открыл «${randomBook.title}» (${randomBook.author}). Затягивает с первых строк! Почитаем вместе?`,
+      `Мур-р... Пока ты отдыхаешь, я открыл «${randomBook.title}» (${randomBook.author}). Почитаем вместе?`,
       [
         { label: 'Открыть книгу', onClick: () => openBookPage(randomBook.id) },
         { label: 'Обсудить с котом', secondary: true, onClick: () => { toggleMascotChat(); askMascotQuick(`Расскажи без спойлеров, о чём книга «${randomBook.title}»?`); } }
@@ -1216,37 +1289,73 @@ setInterval(() => {
   }
 }, 1000);
 
-// Анти-думскроллинг в Шортсах
-let shortsScrollTicks = 0, shortsWarningShown = false;
+let shortsSecondsSpent = 0, shortsWarningShown = false;
 function initShortsAntiDoomscroll() {
-  const shortsGrid = document.getElementById('shortsList');
-  if (!shortsGrid || shortsGrid.dataset.bloomWatched) return;
-  shortsGrid.dataset.bloomWatched = '1';
+  if (window._bloomShortsTimerStarted) return;
+  window._bloomShortsTimerStarted = true;
 
-  shortsGrid.addEventListener('scroll', () => {
-    shortsScrollTicks++;
-    if (shortsScrollTicks > 18 && !shortsWarningShown && appData.books.length > 0) {
+  setInterval(() => {
+    if (document.body.dataset.view !== 'shorts') {
+      shortsSecondsSpent = 0;
+      return;
+    }
+    if (shortsWarningShown || localStorage.getItem('verblume_cat_silent') === '1') return;
+
+    shortsSecondsSpent++;
+    // Срабатывает только один раз, если непрерывно смотреть шортсы дольше 2 минут (120 сек)
+    if (shortsSecondsSpent >= 120 && appData.books.length > 0) {
       shortsWarningShown = true;
       const favBook = appData.books[Math.floor(Math.random() * appData.books.length)];
-      bloom3D.jumpTimer = 18;
       showMascotBubble(
-        `Мяу! Мы уже столько трейлеров пролистали... У меня лапки устали! Давай лучше почитаем «${favBook.title}»?`,
+        `Мяу! Ты уже 2 минуты в шортсах. Может, заглянем почитать «${favBook.title}»?`,
         [
           { label: 'Пойти почитать', onClick: () => openBookPage(favBook.id) },
-          { label: 'Ещё чуть-чуть', secondary: true, onClick: () => { shortsScrollTicks = 0; shortsWarningShown = false; } }
+          { label: 'Больше не напоминать', secondary: true, onClick: () => {} }
         ],
-        15000
+        12000
       );
     }
-  }, { passive: true });
+  }, 1000);
 }
 
-// Экскурсия при первом входе
+function applyCatVisibilitySettings() {
+  const isSilent = localStorage.getItem('verblume_cat_silent') === '1';
+  const isHidden = localStorage.getItem('verblume_cat_hidden') === '1';
+
+  const widget = document.getElementById('mascotWidget');
+  if (widget) widget.classList.toggle('hidden', isHidden);
+
+  if (isSilent || isHidden) hideMascotBubble();
+
+  const silentCb = document.getElementById('settingCatSilent');
+  const hiddenCb = document.getElementById('settingCatHidden');
+  if (silentCb) silentCb.checked = isSilent;
+  if (hiddenCb) hiddenCb.checked = isHidden;
+
+  const muteBtn = document.getElementById('quickMuteCatBtn');
+  if (muteBtn) muteBtn.textContent = isSilent ? '🔇 Тихо' : '🔔 Голос';
+}
+
+function updateCatSettings() {
+  const isSilent = document.getElementById('settingCatSilent')?.checked;
+  const isHidden = document.getElementById('settingCatHidden')?.checked;
+
+  localStorage.setItem('verblume_cat_silent', isSilent ? '1' : '0');
+  localStorage.setItem('verblume_cat_hidden', isHidden ? '1' : '0');
+  applyCatVisibilitySettings();
+}
+
+function toggleCatSilentQuick() {
+  const nextSilent = localStorage.getItem('verblume_cat_silent') !== '1';
+  localStorage.setItem('verblume_cat_silent', nextSilent ? '1' : '0');
+  applyCatVisibilitySettings();
+}
+
 const MASCOT_TOUR_STEPS = [
-  { title: 'Мяу! Я 3D-помощник Блум', text: 'Добро пожаловать в Verblume! Я твой гид и ИИ-помощник. Давай быстро покажу, где тут всё устроено?' },
+  { title: 'Мяу! Я помощник Блум', text: 'Добро пожаловать в Verblume! Я твой гид по сайту и ИИ-соавтор. Давай быстро покажу, где тут всё устроено?' },
   { title: 'Главная лента и Сообщества', text: 'Здесь читатели делятся цитатами, а справа живут Сообщества, Клубы книг и Жанровые гильдии.', view: 'feed' },
   { title: 'Книжные шортсы и Читалка', text: 'Листай вертикальные трейлеры книг! А чтобы ты не залипал в них надолго, я буду звать тебя читать главы.', view: 'shorts' },
-  { title: 'Студия автора и уход за мной', text: 'В «Мой аккаунт» можно выбрать статус Автора и открыть Студию с ИИ-соавтором. За каждую прочитанную главу я получаю рыбку!', view: 'feed' }
+  { title: 'Студия автора и ИИ-редактор', text: 'В «Мой аккаунт» можно выбрать статус Автора и открыть Студию — там я помогу тебе писать и редактировать книги!', view: 'feed' }
 ];
 let mascotTourIndex = 0;
 
@@ -1257,7 +1366,7 @@ function startMascotTour() {
   document.getElementById('mascotTourBackdrop')?.classList.remove('hidden');
   document.getElementById('mascotWidget')?.classList.add('is-touring');
   document.getElementById('mascotTourCard')?.classList.remove('hidden');
-  bloom3D.jumpTimer = 15;
+  triggerBloomJump();
   renderMascotTourStep();
 }
 
@@ -1270,7 +1379,7 @@ function renderMascotTourStep() {
   document.getElementById('mascotTourTitle').textContent = step.title;
   document.getElementById('mascotTourText').textContent = step.text;
   document.getElementById('mascotTourNextBtn').textContent = mascotTourIndex === MASCOT_TOUR_STEPS.length - 1 ? 'Понятно, спасибо! 🐾' : 'Дальше →';
-  bloom3D.jumpTimer = 12;
+  triggerBloomJump();
 }
 
 function nextMascotTourStep() {
@@ -1288,30 +1397,36 @@ function finishMascotTour(wasSkipped) {
 
   showMascotBubble(
     wasSkipped
-      ? 'Хорошо, не буду отвлекать! Я твой помощник Блум — посоветую книгу или подскажу где что, обращайся когда хочешь, мяу!'
-      : 'Вот и всё! Я твой помощник Блум — посоветую интересную книгу или подскажу где что. Обращайся когда хочешь, мяу!',
+      ? 'Хорошо, не буду отвлекать! Я твой помощник Блум — посоветую книгу или помогу с текстом, обращайся когда хочешь, мяу!'
+      : 'Вот и всё! Я твой помощник Блум — посоветую интересную книгу или помогу с текстом. Обращайся когда хочешь, мяу!',
     [], 7000
   );
 }
 
-// === ЧАСТЬ 3: УХОД ЗА КОТИКОМ, ГАРДЕРОБ ШАПОЧЕК И ЧАТ ===
+// === ЧАСТЬ 3: УХОД ЗА КОТИКОМ, ГАРДЕРОБ И ЧАТ С GIGACHAT ===
 function updateBloomCareUI() {
   const lvl = getBloomLevel();
-  const lvlEl = document.getElementById('bloomLevelLabel');
-  const fishEl = document.getElementById('bloomFishCount');
-  const hVal = document.getElementById('bloomHungerVal');
-  const hBar = document.getElementById('bloomHungerBar');
-  const mVal = document.getElementById('bloomMoodVal');
-  const mBar = document.getElementById('bloomMoodBar');
+  if (document.getElementById('bloomLevelLabel')) document.getElementById('bloomLevelLabel').textContent = lvl;
+  if (document.getElementById('bloomFishCount')) document.getElementById('bloomFishCount').textContent = bloomState.fish;
+  if (document.getElementById('bloomHungerVal')) document.getElementById('bloomHungerVal').textContent = `${bloomState.hunger}%`;
+  if (document.getElementById('bloomHungerBar')) document.getElementById('bloomHungerBar').style.width = `${bloomState.hunger}%`;
+  if (document.getElementById('bloomMoodVal')) document.getElementById('bloomMoodVal').textContent = `${bloomState.mood}%`;
+  if (document.getElementById('bloomMoodBar')) document.getElementById('bloomMoodBar').style.width = `${bloomState.mood}%`;
 
-  if (lvlEl) lvlEl.textContent = lvl;
-  if (fishEl) fishEl.textContent = bloomState.fish;
-  if (hVal) hVal.textContent = `${bloomState.hunger}%`;
-  if (hBar) hBar.style.width = `${bloomState.hunger}%`;
-  if (mVal) mVal.textContent = `${bloomState.mood}%`;
-  if (mBar) mBar.style.width = `${bloomState.mood}%`;
-
-  renderBloomHatsGrid();
+  const grid = document.getElementById('bloomHatsGrid');
+  if (grid) {
+    grid.innerHTML = BLOOM_HATS.map(h => {
+      const unlocked = lvl >= h.minLvl;
+      const isSelected = bloomState.hat === h.id;
+      return `
+        <button type="button" class="btn ${isSelected ? 'primary' : 'secondary'}"
+                style="font-size: 11.5px; padding: 7px 8px; opacity: ${unlocked ? 1 : 0.5};"
+                onclick="selectBloomHat('${h.id}', ${h.minLvl})">
+          ${unlocked ? h.name : `🔒 ${h.name} (Ур.${h.minLvl})`}
+        </button>
+      `;
+    }).join('');
+  }
 }
 
 function switchBloomTab(tab) {
@@ -1324,10 +1439,7 @@ function switchBloomTab(tab) {
 }
 
 function feedBloomCat() {
-  if (bloomState.fish <= 0) {
-    alert('Рыбки закончились! Прочитай любую главу книги на сайте, чтобы получить +1 рыбку.');
-    return;
-  }
+  if (bloomState.fish <= 0) { alert('Рыбки закончились! Прочитай любую главу книги на сайте, чтобы получить +1 рыбку.'); return; }
   bloomState.fish--;
   bloomState.hunger = Math.min(100, bloomState.hunger + 25);
   bloomState.mood = Math.min(100, bloomState.mood + 10);
@@ -1364,44 +1476,16 @@ function toggleBloomLaser() {
 
   let dot = document.getElementById('bloomLaserDot');
   if (bloom3D.isLaserActive) {
-    if (!dot) {
-      dot = document.createElement('div');
-      dot.id = 'bloomLaserDot';
-      dot.className = 'bloom-laser-dot';
-      document.body.appendChild(dot);
-    }
+    if (!dot) { dot = document.createElement('div'); dot.id = 'bloomLaserDot'; dot.className = 'bloom-laser-dot'; document.body.appendChild(dot); }
     bloomState.isSleeping = false;
     bloomState.mood = Math.min(100, bloomState.mood + 10);
     applyBloomHatMesh();
     saveBloomState();
-  } else if (dot) {
-    dot.remove();
-  }
-}
-
-function renderBloomHatsGrid() {
-  const grid = document.getElementById('bloomHatsGrid');
-  if (!grid) return;
-  const lvl = getBloomLevel();
-
-  grid.innerHTML = BLOOM_HATS.map(h => {
-    const unlocked = lvl >= h.minLvl;
-    const isSelected = bloomState.hat === h.id;
-    return `
-      <button type="button" class="btn ${isSelected ? 'primary' : 'secondary'}"
-              style="font-size: 11.5px; padding: 7px 8px; opacity: ${unlocked ? 1 : 0.5};"
-              onclick="selectBloomHat('${h.id}', ${h.minLvl})">
-        ${unlocked ? h.name : `🔒 ${h.name} (Ур.${h.minLvl})`}
-      </button>
-    `;
-  }).join('');
+  } else if (dot) { dot.remove(); }
 }
 
 function selectBloomHat(hatId, minLvl) {
-  if (getBloomLevel() < minLvl) {
-    alert(`Эта шапочка откроется на ${minLvl}-м уровне дружбы с Блумом!`);
-    return;
-  }
+  if (getBloomLevel() < minLvl) { alert(`Эта шапочка откроется на ${minLvl}-м уровне дружбы с Блумом!`); return; }
   bloomState.hat = hatId;
   bloom3D.isReadingBook = false;
   applyBloomHatMesh();
@@ -1428,8 +1512,18 @@ function toggleMascotChat() {
   box.classList.toggle('hidden');
   if (!box.classList.contains('hidden')) {
     updateBloomCareUI();
+    updateBloomQuickPills();
     document.getElementById('mascotInput')?.focus();
   }
+}
+
+function insertTextIntoStudioEditor(rawText) {
+  const editor = document.getElementById('bookWordEditor');
+  if (!editor) return;
+  editor.focus();
+  const formattedHtml = rawText.split('\n').filter(Boolean).map(p => `<p>${p}</p>`).join('');
+  document.execCommand('insertHTML', false, formattedHtml);
+  updateEditorStats();
 }
 
 function appendMascotMsg(text, sender = 'bot', actionBtn = null) {
@@ -1464,7 +1558,9 @@ function askMascotQuick(text) {
 
 document.addEventListener('DOMContentLoaded', () => {
   initCat3DModel();
+  applyCatVisibilitySettings();
   updateBloomCareUI();
+  updateBloomQuickPills();
   initShortsAntiDoomscroll();
 
   if (!localStorage.getItem('verblume_cat_tour_done')) {
@@ -1472,7 +1568,7 @@ document.addEventListener('DOMContentLoaded', () => {
   } else {
     setTimeout(() => {
       const name = appData.currentUser?.username ? `, ${appData.currentUser.username}` : '';
-      showMascotBubble(`Мяу${name}! С возвращением в Verblume! Я в уголке, если захочешь почитать или поболтать.`, [], 5000);
+      showMascotBubble(`Мяу${name}! С возвращением в Verblume! Я в уголке, если захочешь почитать или поработать над книгой.`, [], 5000);
     }, 1200);
   }
 
@@ -1486,37 +1582,39 @@ document.addEventListener('DOMContentLoaded', () => {
     input.value = '';
     triggerBloomJump();
 
-    const qLow = q.toLowerCase();
-    if (qLow.includes('тему') || qLow.includes('оформлен') || qLow.includes('цвет')) {
-      appendMascotMsg('Мяу! В настройках есть 5 уютных тем для чтения. Открыть их для тебя?', 'bot',
-        { label: 'Перейти в Настройки →', onClick: () => switchView('settings') }
-      );
-      return;
-    }
+    const isStudio = document.body.dataset.view === 'more';
+    const editor = document.getElementById('bookWordEditor');
+    const selection = window.getSelection()?.toString().trim();
+    const editorText = isStudio ? (selection || editor?.innerText.trim() || '') : '';
 
-    if (qLow.includes('издать') || qLow.includes('выложить') || qLow.includes('студи')) {
-      appendMascotMsg('Чтобы публиковать книги, отметь статус «Автор» в профиле — откроется Студия с редактором!', 'bot',
-        {
-          label: appData.currentUser ? 'Открыть Мой аккаунт →' : 'Войти / Регистрация →',
-          onClick: () => appData.currentUser ? openMyProfile() : openAuthModal()
-        }
-      );
-      return;
-    }
+    const thinkingEl = appendMascotMsg('Мур-р-р... думаю...', 'bot');
 
-    const thinkingEl = appendMascotMsg('Мур-р-р... листаю каталог...', 'bot');
     try {
       const res = await fetch('/api/mascot_chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: q })
+        body: JSON.stringify({
+          question: q,
+          mode: isStudio ? 'studio' : 'general',
+          editor_text: editorText
+        })
       });
       const data = await res.json();
-      thinkingEl.textContent = data.reply || 'Мяу! Уточни вопрос, пожалуйста.';
+      const replyText = data.reply || 'Мяу! Уточни вопрос, пожалуйста.';
+      thinkingEl.textContent = replyText;
+
+      if (isStudio && !replyText.startsWith('Мур-мяу')) {
+        const insBtn = document.createElement('button');
+        insBtn.type = 'button';
+        insBtn.className = 'btn primary';
+        insBtn.style.cssText = 'display:block; margin-top:8px; padding:5px 10px; font-size:11.5px;';
+        insBtn.textContent = '⬇️ Вставить в главу';
+        insBtn.onclick = () => insertTextIntoStudioEditor(replyText);
+        thinkingEl.appendChild(insBtn);
+      }
     } catch {
       thinkingEl.textContent = 'Мяу! Похоже, нет связи с сервером, но я всё равно рядом.';
     }
   });
 });
-
 
