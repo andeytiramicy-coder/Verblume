@@ -2123,9 +2123,22 @@ textarea:focus {
 .mascot-25d-stage {
   width: 108px;
   height: 108px;
-  cursor: pointer;
+  cursor: grab;
   user-select: none;
+  touch-action: none;
   transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.3s ease, height 0.3s ease;
+}
+
+.mascot-25d-stage:active {
+  cursor: grabbing;
+}
+
+.mascot-widget.is-touring {
+  left: auto !important;
+  top: auto !important;
+  right: 50% !important;
+  bottom: 50% !important;
+  transform: translate(50%, 50%) !important;
 }
 
 .mascot-25d-stage:hover {
