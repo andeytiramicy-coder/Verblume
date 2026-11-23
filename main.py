@@ -254,8 +254,19 @@ def api_add_book():
     chars = int(request.form.get('chars_count', 50000))
     color = request.form.get('color', '#2563eb')
     cover_file = request.form.get('cover_file', '').strip()
+    series_name = request.form.get('series_name', '').strip()
+    series_num = int(request.form.get('series_num') or 1)
     description = request.form.get('description')
     teaser = request.form.get('teaser')
+
+    if 'cover' in request.files:
+        c_file = request.files['cover']
+        if c_file and c_file.filename:
+            covers_dir = os.path.join('static', 'covers')
+            os.makedirs(covers_dir, exist_ok=True)
+            safe_c = f"{int(datetime.now().timestamp())}_{secure_filename(c_file.filename)}"
+            c_file.save(os.path.join(covers_dir, safe_c))
+            cover_file = safe_c
 
     video_filename = ''
     if 'video' in request.files:
@@ -268,9 +279,9 @@ def api_add_book():
     conn = get_db()
     cur = conn.cursor()
     cur.execute('''
-        INSERT INTO books (title, author, genre, chars_count, color, video_file, cover_file, description, teaser, likes)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
-    ''', (title, author, genre, chars, color, video_filename, cover_file, description, teaser))
+        INSERT INTO books (title, author, genre, chars_count, color, video_file, cover_file, series_name, series_num, description, teaser, likes)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+    ''', (title, author, genre, chars, color, video_filename, cover_file, series_name, series_num, description, teaser))
     book_id = cur.lastrowid
 
     cur.execute('INSERT INTO channels (book_id, name, is_locked) VALUES (?, ?, 1)', (book_id, '📢 Анонсы автора'))
@@ -1149,6 +1160,79 @@ def api_read_notifications():
         conn.execute('UPDATE notifications SET is_read = 1 WHERE recipient_name = ?', (user,))
         conn.commit()
         conn.close()
+    return jsonify({'status': 'ok'})
+
+
+@app.route('/api/books/<int:book_id>/manage', methods=['POST', 'DELETE'])
+def api_manage_book(book_id):
+    conn = get_db()
+    if request.method == 'DELETE':
+        conn.execute('DELETE FROM books WHERE id = ?', (book_id,))
+        conn.execute('DELETE FROM chapters WHERE book_id = ?', (book_id,))
+        conn.execute('DELETE FROM channels WHERE book_id = ?', (book_id,))
+        conn.commit()
+        conn.close()
+        return jsonify({'status': 'ok'})
+
+    book = conn.execute('SELECT * FROM books WHERE id = ?', (book_id,)).fetchone()
+    if not book:
+        conn.close()
+        return jsonify({'status': 'error', 'reason': 'Книга не найдена'}), 404
+
+    title = request.form.get('title', book['title']).strip()
+    genre = request.form.get('genre', book['genre']).strip()
+    color = request.form.get('color', book['color']).strip()
+    series_name = request.form.get('series_name', '').strip()
+    series_num = int(request.form.get('series_num') or 1)
+    description = request.form.get('description', book['description']).strip()
+    teaser = request.form.get('teaser', book['teaser']).strip()
+    cover_file = book['cover_file'] or ''
+
+    if 'cover' in request.files:
+        c_file = request.files['cover']
+        if c_file and c_file.filename:
+            covers_dir = os.path.join('static', 'covers')
+            os.makedirs(covers_dir, exist_ok=True)
+            safe_c = f"{int(datetime.now().timestamp())}_{secure_filename(c_file.filename)}"
+            c_file.save(os.path.join(covers_dir, safe_c))
+            cover_file = safe_c
+
+    conn.execute('''
+        UPDATE books
+        SET title = ?, genre = ?, color = ?, cover_file = ?, series_name = ?, series_num = ?, description = ?, teaser = ?
+        WHERE id = ?
+    ''', (title, genre, color, cover_file, series_name, series_num, description, teaser, book_id))
+    conn.commit()
+    conn.close()
+    return jsonify({'status': 'ok'})
+
+
+@app.route('/api/chapters/<int:chapter_id>', methods=['PUT', 'DELETE'])
+def api_manage_chapter(chapter_id):
+    conn = get_db()
+    ch = conn.execute('SELECT * FROM chapters WHERE id = ?', (chapter_id,)).fetchone()
+    if not ch:
+        conn.close()
+        return jsonify({'status': 'error', 'reason': 'Глава не найдена'}), 404
+
+    if request.method == 'DELETE':
+        conn.execute('DELETE FROM chapters WHERE id = ?', (chapter_id,))
+        conn.execute('UPDATE books SET chars_count = MAX(0, chars_count - ?) WHERE id = ?', (ch['chars_count'], ch['book_id']))
+        conn.commit()
+        conn.close()
+        return jsonify({'status': 'ok'})
+
+    data = request.json or {}
+    title = data.get('title', ch['title']).strip()
+    content_html = data.get('content_html', ch['content_html']).strip()
+    new_chars = int(data.get('chars_count', ch['chars_count']))
+    diff = new_chars - (ch['chars_count'] or 0)
+
+    conn.execute('UPDATE chapters SET title = ?, content_html = ?, chars_count = ? WHERE id = ?',
+                 (title, content_html, new_chars, chapter_id))
+    conn.execute('UPDATE books SET chars_count = MAX(0, chars_count + ?) WHERE id = ?', (diff, ch['book_id']))
+    conn.commit()
+    conn.close()
     return jsonify({'status': 'ok'})
 
 

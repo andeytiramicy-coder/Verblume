@@ -1401,8 +1401,8 @@ textarea:focus {
 }
 
 .right-panel:not(.is-open) .card:nth-child(3) h4::after {
-  content: "Гильдии";
-  font-size: 10px;
+  content: "Сообщества";
+  font-size: 9px;
   color: var(--text-muted);
   font-weight: 600;
 }
@@ -2058,25 +2058,34 @@ html, body {
 
   .sidebar .nav-item,
   .sidebar:not(:hover) .nav-item {
-    flex: 1;
+    flex: 1 1 0;
+    min-width: 0 !important;
     flex-direction: column !important;
     justify-content: center !important;
     align-items: center !important;
-    padding: 4px 2px !important;
-    gap: 2px !important;
+    padding: 4px 1px !important;
+    gap: 3px !important;
     border-radius: 10px;
     height: 50px;
+  }
+
+  .sidebar .nav-item svg {
+    width: 19px !important;
+    height: 19px !important;
   }
 
   .sidebar .nav-item span:first-of-type,
   .sidebar:not(:hover) .nav-item span:first-of-type {
     opacity: 1 !important;
-    max-width: 68px !important;
-    max-height: 16px !important;
-    font-size: 9.5px !important;
+    width: 100% !important;
+    max-width: 58px !important;
+    max-height: 14px !important;
+    font-size: 8.5px !important;
     line-height: 1.1;
     text-align: center;
-    text-overflow: ellipsis;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
   }
 
   .sidebar .nav-item span:nth-of-type(2) {

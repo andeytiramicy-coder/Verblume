@@ -52,13 +52,8 @@ function updateProfileUI() {
   const isMobile = window.innerWidth <= 768;
 
   toggleNavView('messenger', isLogged || isMobile);
+  toggleNavView('library', isLogged);
   toggleNavView('more', isLogged && canAccessStudio());
-
-  const notifBtn = document.getElementById('notifNavBtn');
-  if (notifBtn) {
-    notifBtn.classList.toggle('hidden', !isLogged);
-    notifBtn.style.setProperty('display', isLogged ? 'flex' : 'none', 'important');
-  }
 
   const accWrap = document.getElementById('settingsAccountWrapper');
   if (accWrap) accWrap.classList.toggle('hidden', !isLogged);
@@ -160,6 +155,11 @@ function switchView(viewName) {
     sec.classList.toggle('active', isTarget);
     sec.style.display = isTarget ? 'block' : 'none';
   });
+
+  if (viewName === 'library' && typeof renderLibraryView === 'function') {
+    renderLibraryView();
+    if (typeof markLibraryNotifsRead === 'function') markLibraryNotifsRead();
+  }
 }
 
 function openMyProfile() {
@@ -210,4 +210,100 @@ function switchSettingsTab(tabName) {
   document.querySelectorAll('.settings-tab-panel').forEach(panel => {
     panel.classList.toggle('hidden', panel.id !== `settingsPanel-${tabName}`);
   });
+}
+
+function switchLibraryTab(tabName) {
+  const bar = document.getElementById('libraryTabsBar');
+  if (!bar) return;
+
+  bar.querySelectorAll('.feed-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.ltab === tabName);
+  });
+  document.querySelectorAll('.library-tab-panel').forEach(panel => {
+    panel.classList.toggle('hidden', panel.id !== `libraryPanel-${tabName}`);
+  });
+
+  renderLibraryView();
+  if (tabName === 'notifs' && typeof markLibraryNotifsRead === 'function') {
+    markLibraryNotifsRead();
+  }
+}
+
+async function renderLibraryView() {
+  if (!appData.currentUser) return;
+  const userName = appData.currentUser.username;
+
+  // 1. Уведомления
+  const notifBox = document.getElementById('libraryNotifList');
+  if (notifBox && typeof checkUserNotifications === 'function') {
+    const items = await checkUserNotifications();
+    notifBox.innerHTML = !items.length
+      ? '<span class="muted-text">У вас пока нет уведомлений.</span>'
+      : items.map(n => `
+          <div class="trending-item" style="border-left: 3px solid ${n.is_read ? 'transparent' : 'var(--accent)'}; cursor: default;">
+            <div style="font-size: 13.5px;">${n.text}</div>
+            <div class="muted-text" style="font-size: 11px; margin-top: 3px;">${n.created_at}</div>
+          </div>
+        `).join('');
+  }
+
+  // 2. Книги на полке
+  const booksBox = document.getElementById('libraryBooksList');
+  if (booksBox) {
+    const saved = (appData.books || []).filter(b => (appData.savedBookIds || []).includes(b.id));
+    booksBox.innerHTML = !saved.length
+      ? '<span class="muted-text">На полке пока нет книг. Откройте любую книгу и нажмите «На полку».</span>'
+      : saved.map(b => `
+          <div class="trending-item" style="display:flex; justify-content:space-between; align-items:center; gap:8px;" onclick="openBookPage(${b.id})">
+            <div>
+              <strong>${b.title}</strong>
+              <div class="muted-text" style="font-size:11.5px;">${b.author} • ${(b.genre || '').split(',')[0]}</div>
+            </div>
+            <span class="btn primary" style="padding: 4px 10px; font-size: 11.5px;">Читать →</span>
+          </div>
+        `).join('');
+  }
+
+  // 3. Подписки на авторов
+  const authorsBox = document.getElementById('libraryAuthorsList');
+  if (authorsBox) {
+    const mySubs = (appData.subscriptions || []).filter(s => s.subscriber_name === userName);
+    authorsBox.innerHTML = !mySubs.length
+      ? '<span class="muted-text">Вы пока не подписаны ни на одного автора.</span>'
+      : mySubs.map(s => `
+          <div class="trending-item" style="display:flex; justify-content:space-between; align-items:center; gap:8px;" onclick="openAuthorSite('${s.author_name}')">
+            <div>
+              <strong>${s.author_name}</strong>
+              <div class="muted-text" style="font-size:11.5px;">Подписка с ${s.created_at || 'недавнего времени'}</div>
+            </div>
+            <span class="btn secondary" style="padding: 4px 10px; font-size: 11.5px;">Стена автора →</span>
+          </div>
+        `).join('');
+  }
+
+  // 4. Сообщества и жанры
+  const commBox = document.getElementById('libraryCommunitiesList');
+  if (commBox) {
+    const myGroupIds = (appData.group_members || []).filter(m => m.user_name === userName).map(m => Number(m.group_id));
+    const myGroups = (appData.groups || []).filter(g => myGroupIds.includes(Number(g.id)));
+    const myGenres = typeof getUserGuilds === 'function' ? getUserGuilds() : [];
+
+    if (!myGroups.length && !myGenres.length) {
+      commBox.innerHTML = '<span class="muted-text">Вы пока не состоите ни в одном сообществе или жанре.</span>';
+    } else {
+      commBox.innerHTML =
+        myGroups.map(g => `
+          <div class="trending-item" style="display:flex; justify-content:space-between; align-items:center;" onclick="openCommunityPage('group', ${g.id})">
+            <span>👥 <strong>${g.name}</strong></span>
+            <span class="muted-text" style="font-size:11.5px;">Группа →</span>
+          </div>
+        `).join('') +
+        myGenres.map(gName => `
+          <div class="trending-item" style="display:flex; justify-content:space-between; align-items:center;" onclick="openCommunityPage('genre', '${gName}')">
+            <span>📚 <strong>${gName}</strong></span>
+            <span class="muted-text" style="font-size:11.5px;">Жанровое сообщество →</span>
+          </div>
+        `).join('');
+    }
+  }
 }

@@ -62,7 +62,8 @@ function renderBookCardHTML(b, extraBadge = '') {
   return `
     <div class="home-book-card" onclick="openBookPage(${b.id})">
       <div class="home-book-cover" style="background: linear-gradient(155deg, ${b.color || '#e67700'} 0%, #0f172a 92%);">
-        ${b.video_file ? `<video src="/static/videos/${b.video_file}" muted loop playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.55;z-index:0;"></video>` : ''}
+        ${b.cover_file ? `<img src="/static/covers/${b.cover_file}" alt="${b.title}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;">` : ''}
+        ${!b.cover_file && b.video_file ? `<video src="/static/videos/${b.video_file}" muted loop playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.55;z-index:0;"></video>` : ''}
         <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
           <span style="font-size:10px; background:rgba(0,0,0,0.55); padding:2px 6px; border-radius:6px; max-width:95px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
             ${mainGenre}
@@ -125,15 +126,51 @@ function renderHomeShowcase() {
   `).join('');
 
   if (query) {
+    // 1. Массовый поиск авторов (по базе пользователей + по авторам книг)
+    const authorNames = new Set();
+    (appData.users || []).forEach(u => {
+      if (u.username.toLowerCase().includes(query) || (u.bio && u.bio.toLowerCase().includes(query))) {
+        authorNames.add(u.username);
+      }
+    });
+    allBooks.forEach(b => {
+      if (b.author.toLowerCase().includes(query)) authorNames.add(b.author);
+    });
+
+    const foundAuthors = Array.from(authorNames);
+    const authorsHtml = foundAuthors.length ? `
+      <div class="card" style="margin-bottom: 16px;">
+        <h4 style="margin-bottom: 10px;">✍️ Найденные авторы и профили (${foundAuthors.length})</h4>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          ${foundAuthors.map(name => {
+            const booksCnt = allBooks.filter(b => b.author === name).length;
+            return `
+              <div class="trending-item" style="display:inline-flex; align-items:center; gap:8px; border:1px solid var(--border-color);" onclick="openAuthorSite('${name}')">
+                <strong>${name}</strong>
+                <span class="muted-text" style="font-size:11.5px;">${booksCnt ? `• ${booksCnt} кн.` : '• Профиль'}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    ` : '';
+
+    // 2. Массовый поиск книг и циклов
     const searched = allBooks.filter(b =>
       b.title.toLowerCase().includes(query) ||
       b.author.toLowerCase().includes(query) ||
       b.genre.toLowerCase().includes(query) ||
+      (b.series_name && b.series_name.toLowerCase().includes(query)) ||
       (b.description && b.description.toLowerCase().includes(query))
     );
-    sectionsBox.innerHTML = searched.length
-      ? renderShelfSection(`Найденные книги по запросу «${query}»`, '', searched, true)
-      : `<div class="card" style="margin-bottom:16px;"><p class="muted-text" style="margin:0;">По запросу «${query}» книг не найдено.</p></div>`;
+
+    const booksHtml = searched.length
+      ? renderShelfSection(`Найденные книги и циклы (${searched.length})`, '', searched, true, b => b.series_name ? `Цикл №${b.series_num || 1}` : '')
+      : '';
+
+    sectionsBox.innerHTML = (authorsHtml || booksHtml)
+      ? (authorsHtml + booksHtml)
+      : `<div class="card" style="margin-bottom:16px;"><p class="muted-text" style="margin:0;">По запросу «${query}» авторов и книг не найдено.</p></div>`;
     return;
   }
 
@@ -1155,16 +1192,20 @@ async function openBookPage(bookId) {
     <div class="card" style="display: flex; gap: 22px; flex-wrap: wrap; align-items: flex-start;">
       <!-- Обложка книги -->
       <div style="width: 170px; height: 240px; border-radius: 14px; background: linear-gradient(155deg, ${book.color || '#e67700'} 0%, #0f172a 90%); border: 1px solid var(--border-color); flex-shrink: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 16px; color: #fff; box-shadow: 0 10px 24px rgba(0,0,0,0.35); position: relative; overflow: hidden;">
-        ${book.video_file ? `<video src="/static/videos/${book.video_file}" autoplay loop muted playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.55;"></video>` : ''}
-        <div style="position:relative; z-index:1; font-size: 11px; opacity: 0.85; text-transform: uppercase; letter-spacing: 0.5px;">Verblume</div>
-        <div style="position:relative; z-index:1;">
-          <div style="font-weight: 700; font-size: 16px; line-height: 1.25; margin-bottom: 6px;">${book.title}</div>
-          <div style="font-size: 12px; opacity: 0.9;">${book.author}</div>
-        </div>
+        ${book.cover_file ? `<img src="/static/covers/${book.cover_file}" alt="${book.title}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;">` : ''}
+        ${!book.cover_file && book.video_file ? `<video src="/static/videos/${book.video_file}" autoplay loop muted playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.55;"></video>` : ''}
+        ${!book.cover_file ? `
+          <div style="position:relative; z-index:1; font-size: 11px; opacity: 0.85; text-transform: uppercase; letter-spacing: 0.5px;">Verblume</div>
+          <div style="position:relative; z-index:1;">
+            <div style="font-weight: 700; font-size: 16px; line-height: 1.25; margin-bottom: 6px;">${book.title}</div>
+            <div style="font-size: 12px; opacity: 0.9;">${book.author}</div>
+          </div>
+        ` : ''}
       </div>
 
       <!-- Информация о книге и кнопки -->
       <div style="flex: 1; min-width: 240px;">
+        ${book.series_name ? `<div style="margin-bottom:6px;"><span class="status-mini-badge">📚 Цикл: ${book.series_name} • Книга №${book.series_num || 1}</span></div>` : ''}
         <h2 style="margin-bottom: 6px;">${book.title}</h2>
         <div style="margin-bottom: 10px; font-size: 14px;">
           Автор: <strong style="cursor: pointer; text-decoration: underline dotted;" onclick="openAuthorSite('${book.author}')">${book.author}</strong>
@@ -1201,6 +1242,27 @@ async function openBookPage(bookId) {
         </div>
       </div>
     </div>
+
+    ${(() => {
+      if (!book.series_name) return '';
+      const seriesBooks = (appData.books || [])
+        .filter(x => x.series_name && x.series_name.toLowerCase() === book.series_name.toLowerCase())
+        .sort((a, b) => (a.series_num || 1) - (b.series_num || 1));
+      if (seriesBooks.length <= 1) return '';
+      return `
+        <div class="card">
+          <h3 style="margin-bottom: 10px;">📚 Все книги цикла «${book.series_name}» (${seriesBooks.length})</h3>
+          <div class="trending-list" style="margin-top: 0;">
+            ${seriesBooks.map(sb => `
+              <div class="trending-item" style="display:flex; justify-content:space-between; align-items:center; ${sb.id === book.id ? 'border:1px solid var(--accent);' : ''}" onclick="openBookPage(${sb.id})">
+                <span><strong>№${sb.series_num || 1}. ${sb.title}</strong> ${sb.id === book.id ? '<span class="muted-text">(вы здесь)</span>' : ''}</span>
+                <span class="muted-text">${((sb.chars_count || 0) / 1000).toFixed(0)} тыс. зн. →</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    })()}
 
     <!-- Оглавление (список глав для чтения) -->
     <div class="card">

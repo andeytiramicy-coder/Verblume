@@ -138,7 +138,9 @@ def init_db():
         "ALTER TABLE users ADD COLUMN statuses TEXT DEFAULT '👤 Читатель'",
         "ALTER TABLE users ADD COLUMN bio TEXT DEFAULT ''",
         "ALTER TABLE posts ADD COLUMN group_id INTEGER",
-        "ALTER TABLE books ADD COLUMN cover_file TEXT DEFAULT ''"
+        "ALTER TABLE books ADD COLUMN cover_file TEXT DEFAULT ''",
+        "ALTER TABLE books ADD COLUMN series_name TEXT DEFAULT ''",
+        "ALTER TABLE books ADD COLUMN series_num INTEGER DEFAULT 1"
     ]:
         try:
             cur.execute(col_sql)

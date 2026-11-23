@@ -66,30 +66,20 @@ async function checkUserNotifications() {
   }
 }
 
-async function openNotificationsModal() {
-  if (!requireAuth()) return;
-  document.getElementById('notifModal')?.classList.remove('hidden');
-  const list = document.getElementById('notifList');
-  list.innerHTML = '<div class="muted-text">Загрузка...</div>';
-
-  const items = await checkUserNotifications();
-  if (!items.length) {
-    list.innerHTML = '<div class="muted-text" style="padding: 12px;">У вас пока нет уведомлений.</div>';
-  } else {
-    list.innerHTML = items.map(n => `
-      <div class="trending-item" style="border-left: 3px solid ${n.is_read ? 'transparent' : 'var(--accent)'};">
-        <div style="font-size: 13px;">${n.text}</div>
-        <div class="muted-text" style="font-size: 11px; margin-top: 3px;">${n.created_at}</div>
-      </div>
-    `).join('');
-  }
-
+async function markLibraryNotifsRead() {
+  if (!appData.currentUser) return;
   await fetch('/api/notifications/read', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ user: appData.currentUser.username })
   });
   document.getElementById('notifUnreadBadge')?.classList.add('hidden');
+}
+
+function openNotificationsModal() {
+  if (!requireAuth()) return;
+  switchView('library');
+  switchLibraryTab('notifs');
 }
 
 setInterval(() => {
@@ -304,10 +294,17 @@ document.addEventListener('DOMContentLoaded', () => {
     formData.append('genre', document.getElementById('bookGenre').value);
     formData.append('chars_count', charsCount > 0 ? charsCount : 1000);
     formData.append('color', document.getElementById('bookColor').value);
+    formData.append('series_name', document.getElementById('bookSeriesName')?.value.trim() || '');
+    formData.append('series_num', document.getElementById('bookSeriesNum')?.value || '1');
     formData.append('description', document.getElementById('bookDesc').value);
     formData.append('teaser', document.getElementById('bookTeaser').value);
     formData.append('chapter_title', chapterTitle);
     formData.append('chapter_html', chapterHtml);
+
+    const coverInput = document.getElementById('bookCoverUpload');
+    if (coverInput && coverInput.files.length > 0) {
+      formData.append('cover', coverInput.files[0]);
+    }
 
     const videoInput = document.getElementById('bookVideo');
     if (videoInput.files.length > 0) {
@@ -1175,12 +1172,190 @@ async function saveAccountStatuses() {
 
 // === УПРАВЛЕНИЕ БЛОГОМ В СТУДИИ АВТОРА ===
 function switchStudioSection(section) {
-  const isBooks = section === 'books';
-  document.getElementById('studioTabBooks')?.classList.toggle('active', isBooks);
-  document.getElementById('studioTabBlog')?.classList.toggle('active', !isBooks);
-  document.getElementById('studioBooksSection')?.classList.toggle('hidden', !isBooks);
-  document.getElementById('studioBlogSection')?.classList.toggle('hidden', isBooks);
-  if (!isBooks) renderStudioBlog();
+  document.getElementById('studioTabBooks')?.classList.toggle('active', section === 'books');
+  document.getElementById('studioTabManage')?.classList.toggle('active', section === 'manage');
+  document.getElementById('studioTabBlog')?.classList.toggle('active', section === 'blog');
+
+  document.getElementById('studioBooksSection')?.classList.toggle('hidden', section !== 'books');
+  document.getElementById('studioManageSection')?.classList.toggle('hidden', section !== 'manage');
+  document.getElementById('studioBlogSection')?.classList.toggle('hidden', section !== 'blog');
+
+  if (section === 'manage') renderStudioManageBooks();
+  if (section === 'blog') renderStudioBlog();
+
+  const dl = document.getElementById('authorSeriesDatalist');
+  if (dl) {
+    const user = getCurrentUser();
+    const series = [...new Set((appData.books || []).filter(b => b.author === user.name && b.series_name).map(b => b.series_name))];
+    dl.innerHTML = series.map(s => `<option value="${s}">`).join('');
+  }
+}
+
+function renderStudioManageBooks() {
+  const box = document.getElementById('studioMyBooksManageList');
+  if (!box) return;
+  const user = getCurrentUser();
+  const myBooks = (appData.books || []).filter(b => b.author === user.name || user.isAdmin);
+
+  if (!myBooks.length) {
+    box.innerHTML = '<p class="muted-text">У вас пока нет опубликованных книг. Создайте первую во вкладке «Публикация».</p>';
+    return;
+  }
+
+  box.innerHTML = myBooks.map(b => `
+    <div class="card" style="background: var(--bg-main); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+      <div style="display: flex; align-items: center; gap: 12px; min-width: 220px;">
+        <div style="width: 48px; height: 68px; border-radius: 8px; background: ${b.color || '#e67700'}; overflow: hidden; flex-shrink: 0; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700;">
+          ${b.cover_file ? `<img src="/static/covers/${b.cover_file}" style="width:100%;height:100%;object-fit:cover;">` : b.title.charAt(0)}
+        </div>
+        <div>
+          <strong>${b.title}</strong>
+          ${b.series_name ? `<div style="font-size:11.5px; color:var(--accent);">Цикл: ${b.series_name} (№${b.series_num || 1})</div>` : ''}
+          <div class="muted-text" style="font-size:12px;">${b.genre} • ${b.chapters_count || 1} гл. • ${(b.chars_count || 0).toLocaleString('ru-RU')} зн.</div>
+        </div>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" class="btn primary" style="padding: 6px 12px; font-size: 12px;" onclick="openEditBookModal(${b.id})">✏️ Редактировать книгу и главы</button>
+        <button type="button" class="btn danger" style="padding: 6px 10px; font-size: 12px;" onclick="deleteAuthorBook(${b.id})">Удалить</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function openEditBookModal(bookId) {
+  const modal = document.getElementById('editBookModal');
+  const body = document.getElementById('editBookModalBody');
+  const titleEl = document.getElementById('editBookModalTitle');
+  if (!modal || !body) return;
+
+  modal.classList.remove('hidden');
+  body.innerHTML = '<div class="muted-text">Загрузка данных книги и глав...</div>';
+
+  const res = await fetch(`/api/book_page/${bookId}`);
+  const data = await res.json();
+  const book = data.book;
+  const chapters = (data.chapters || []).filter(c => c.id !== 0);
+
+  if (titleEl) titleEl.textContent = `Редактирование: «${book.title}»`;
+
+  body.innerHTML = `
+    <form id="saveBookMetaForm" class="stack-form" style="margin-top:0;">
+      <label class="muted-text">Название книги:
+        <input type="text" id="editBookTitle" value="${book.title}" required>
+      </label>
+      <div style="display: grid; grid-template-columns: 1fr 84px; gap: 8px;">
+        <label class="muted-text">Цикл книг:
+          <input type="text" id="editBookSeries" value="${book.series_name || ''}" placeholder="Название цикла">
+        </label>
+        <label class="muted-text">№ в цикле:
+          <input type="number" id="editBookSeriesNum" min="1" value="${book.series_num || 1}">
+        </label>
+      </div>
+      <label class="muted-text">Жанры (через запятую):
+        <input type="text" id="editBookGenre" value="${book.genre || ''}" required>
+      </label>
+      <label class="muted-text">Новая обложка (.jpg, .png):
+        <input type="file" id="editBookCover" accept="image/*">
+      </label>
+      <label class="muted-text">Аннотация:
+        <textarea id="editBookDesc" rows="3">${book.description || ''}</textarea>
+      </label>
+      <label class="muted-text">Отрывок-тизер для шортсов:
+        <textarea id="editBookTeaser" rows="2">${book.teaser || ''}</textarea>
+      </label>
+      <button type="submit" class="btn primary">💾 Сохранить параметры книги</button>
+    </form>
+
+    <hr style="margin: 18px 0; border: none; border-top: 1px solid var(--border-color);">
+    <h4 style="margin-bottom: 10px;">Оглавление и правка глав (${chapters.length})</h4>
+    <div id="editBookChaptersList" class="trending-list" style="margin-top:0;">
+      ${!chapters.length ? '<span class="muted-text">Отдельных глав пока нет.</span>' : chapters.map(ch => `
+        <div class="trending-item" style="display:flex; justify-content:space-between; align-items:center; gap:8px; cursor:default;">
+          <span><strong>Глава ${ch.chapter_num}:</strong> ${ch.title}</span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn secondary" style="padding:4px 10px; font-size:11.5px;" onclick="openChapterInlineEditor(${ch.id}, ${bookId})">Править текст</button>
+            <button type="button" class="btn danger" style="padding:4px 8px; font-size:11.5px;" onclick="deleteSingleChapter(${ch.id}, ${bookId})">✕</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    <div id="inlineChapterEditorBox" class="hidden" style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-color);"></div>
+  `;
+
+  window._editingChaptersCache = chapters;
+
+  document.getElementById('saveBookMetaForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData();
+    fd.append('title', document.getElementById('editBookTitle').value);
+    fd.append('series_name', document.getElementById('editBookSeries').value);
+    fd.append('series_num', document.getElementById('editBookSeriesNum').value);
+    fd.append('genre', document.getElementById('editBookGenre').value);
+    fd.append('description', document.getElementById('editBookDesc').value);
+    fd.append('teaser', document.getElementById('editBookTeaser').value);
+    const cov = document.getElementById('editBookCover');
+    if (cov && cov.files.length > 0) fd.append('cover', cov.files[0]);
+
+    const r = await fetch(`/api/books/${bookId}/manage`, { method: 'POST', body: fd });
+    if (r.ok) {
+      await loadAllData();
+      renderStudioManageBooks();
+      alert('✅ Изменения книги сохранены!');
+    }
+  };
+}
+
+function openChapterInlineEditor(chapterId, bookId) {
+  const ch = (window._editingChaptersCache || []).find(c => c.id === chapterId);
+  const box = document.getElementById('inlineChapterEditorBox');
+  if (!ch || !box) return;
+
+  box.classList.remove('hidden');
+  box.innerHTML = `
+    <h4 style="margin-bottom:8px;">Редактирование главы</h4>
+    <input type="text" id="inlineEditChTitle" value="${ch.title}" style="margin-bottom:8px;">
+    <div id="inlineEditChHtml" contenteditable="true" class="word-sheet" style="min-height:220px; max-height:320px; padding:14px; border:1px solid var(--border-color); border-radius:12px; margin-bottom:10px;">${ch.content_html}</div>
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="btn primary" onclick="saveInlineChapterEdit(${chapterId}, ${bookId})">Сохранить главу</button>
+      <button type="button" class="btn secondary" onclick="document.getElementById('inlineChapterEditorBox').classList.add('hidden')">Отмена</button>
+    </div>
+  `;
+}
+
+async function saveInlineChapterEdit(chapterId, bookId) {
+  const title = document.getElementById('inlineEditChTitle')?.value.trim() || 'Глава';
+  const htmlEl = document.getElementById('inlineEditChHtml');
+  const content_html = htmlEl?.innerHTML || '';
+  const chars_count = (htmlEl?.innerText || '').trim().length;
+
+  const res = await fetch(`/api/chapters/${chapterId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, content_html, chars_count })
+  });
+  if (res.ok) {
+    await loadAllData();
+    openEditBookModal(bookId);
+    alert('✅ Текст главы обновлён!');
+  }
+}
+
+async function deleteSingleChapter(chapterId, bookId) {
+  if (!confirm('Удалить эту главу из книги?')) return;
+  const res = await fetch(`/api/chapters/${chapterId}`, { method: 'DELETE' });
+  if (res.ok) {
+    await loadAllData();
+    openEditBookModal(bookId);
+  }
+}
+
+async function deleteAuthorBook(bookId) {
+  if (!confirm('Точно удалить всю книгу вместе со всеми главами и чатом?')) return;
+  const res = await fetch(`/api/books/${bookId}/manage`, { method: 'DELETE' });
+  if (res.ok) {
+    await loadAllData();
+    renderStudioManageBooks();
+  }
 }
 
 function renderStudioBlog() {
