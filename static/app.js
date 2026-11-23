@@ -1105,94 +1105,13 @@ const BLOOM_HATS = [
 
 let bloom3D = { isReadingBook: false, readingBookObj: null, isLaserActive: false };
 
-let catWasDragged = false;
-
-function applySavedCatPosition() {
-  const widget = document.getElementById('mascotWidget');
-  if (!widget || widget.classList.contains('is-touring')) return;
-  const saved = JSON.parse(localStorage.getItem('verblume_cat_pos') || 'null');
-  if (saved && typeof saved.left === 'number' && typeof saved.top === 'number') {
-    const maxX = Math.max(10, window.innerWidth - widget.offsetWidth - 10);
-    const maxY = Math.max(10, window.innerHeight - widget.offsetHeight - 10);
-    widget.style.right = 'auto';
-    widget.style.bottom = 'auto';
-    widget.style.left = `${Math.min(Math.max(10, saved.left), maxX)}px`;
-    widget.style.top = `${Math.min(Math.max(10, saved.top), maxY)}px`;
+function toggleCatMinimized(minimize) {
+  localStorage.setItem('verblume_cat_minimized', minimize ? '1' : '0');
+  if (minimize) {
+    hideMascotBubble();
+    document.getElementById('mascotChatBox')?.classList.add('hidden');
   }
-}
-
-function initCatDrag() {
-  const widget = document.getElementById('mascotWidget');
-  const stage = document.getElementById('cat3dBtn');
-  if (!widget || !stage) return;
-
-  let isDragging = false;
-  let startX = 0, startY = 0, startLeft = 0, startTop = 0;
-
-  const onStart = (clientX, clientY) => {
-    if (widget.classList.contains('is-touring')) return;
-    isDragging = true;
-    catWasDragged = false;
-    const rect = widget.getBoundingClientRect();
-    startX = clientX;
-    startY = clientY;
-    startLeft = rect.left;
-    startTop = rect.top;
-    widget.style.transition = 'none';
-  };
-
-  const onMove = (clientX, clientY) => {
-    if (!isDragging) return;
-    const dx = clientX - startX;
-    const dy = clientY - startY;
-    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
-      catWasDragged = true;
-    }
-    if (!catWasDragged) return;
-
-    const maxX = window.innerWidth - widget.offsetWidth - 6;
-    const maxY = window.innerHeight - widget.offsetHeight - 6;
-    const newLeft = Math.min(Math.max(6, startLeft + dx), maxX);
-    const newTop = Math.min(Math.max(6, startTop + dy), maxY);
-
-    widget.style.right = 'auto';
-    widget.style.bottom = 'auto';
-    widget.style.left = `${newLeft}px`;
-    widget.style.top = `${newTop}px`;
-  };
-
-  const onEnd = () => {
-    if (!isDragging) return;
-    isDragging = false;
-    widget.style.transition = '';
-    if (catWasDragged) {
-      const rect = widget.getBoundingClientRect();
-      localStorage.setItem('verblume_cat_pos', JSON.stringify({ left: rect.left, top: rect.top }));
-      setTimeout(() => { catWasDragged = false; }, 50);
-    }
-  };
-
-  stage.addEventListener('mousedown', (e) => {
-    if (e.target.closest('.mascot-mini-close')) return;
-    onStart(e.clientX, e.clientY);
-  });
-  window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
-  window.addEventListener('mouseup', onEnd);
-
-  stage.addEventListener('touchstart', (e) => {
-    if (e.target.closest('.mascot-mini-close')) return;
-    const t = e.touches[0];
-    onStart(t.clientX, t.clientY);
-  }, { passive: true });
-  window.addEventListener('touchmove', (e) => {
-    if (!isDragging) return;
-    const t = e.touches[0];
-    onMove(t.clientX, t.clientY);
-  }, { passive: true });
-  window.addEventListener('touchend', onEnd);
-
-  window.addEventListener('resize', applySavedCatPosition);
-  applySavedCatPosition();
+  applyCatVisibilitySettings();
 }
 
 function initCat3DModel() {
@@ -1200,8 +1119,18 @@ function initCat3DModel() {
   if (!stage || stage.dataset.ready) return;
   stage.dataset.ready = '1';
 
-  initCatDrag();
+  // Сбрасываем старые координаты перетаскивания, чтобы котик сидел ровно в углу
+  localStorage.removeItem('verblume_cat_pos');
+  const widget = document.getElementById('mascotWidget');
+  if (widget) {
+    widget.style.left = '';
+    widget.style.top = '';
+    widget.style.right = '';
+    widget.style.bottom = '';
+  }
+
   applyBloomHatMesh();
+
 
   window.addEventListener('mousemove', (e) => {
     if (bloom3D.isLaserActive) {
@@ -1412,9 +1341,17 @@ function initShortsAntiDoomscroll() {
 function applyCatVisibilitySettings() {
   const isSilent = localStorage.getItem('verblume_cat_silent') === '1';
   const isHidden = localStorage.getItem('verblume_cat_hidden') === '1';
+  const isMinimized = localStorage.getItem('verblume_cat_minimized') === '1';
 
   const widget = document.getElementById('mascotWidget');
-  if (widget) widget.classList.toggle('hidden', isHidden);
+  const miniBtn = document.getElementById('catMinimizedBtn');
+  if (widget) {
+    widget.classList.toggle('hidden', isHidden);
+    widget.classList.toggle('is-minimized', isMinimized);
+  }
+  if (miniBtn) {
+    miniBtn.classList.toggle('hidden', !isMinimized);
+  }
 
   if (isSilent || isHidden) hideMascotBubble();
 
