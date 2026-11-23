@@ -684,6 +684,77 @@ def api_change_email():
     return jsonify({'status': 'ok', 'user': updated_user})
 
 
+@app.route('/api/mascot_chat', methods=['POST'])
+def api_mascot_chat():
+    data = request.json or {}
+    question = data.get('question', '').strip()
+    mode = data.get('mode', 'general')
+    editor_text = data.get('editor_text', '').strip()
+
+    if not question:
+        return jsonify({'status': 'error', 'reason': 'Пустой вопрос'}), 400
+
+    auth_key = os.environ.get('GIGACHAT_AUTH_KEY', '').strip()
+    if not auth_key:
+        return jsonify({
+            'status': 'ok',
+            'reply': 'Мяу! Ключ GigaChat пока не задан в настройках сервера, но я всё равно рядом и подскажу по сайту!'
+        })
+
+    if mode == 'studio':
+        system_prompt = (
+            'Ты — котик Блум, умный литературный ИИ-соавтор на платформе Verblume. '
+            'Помогай автору писать и редактировать книгу: продолжай сцены, улучшай стиль, придумывай повороты сюжета и имена. '
+            'Если просят написать или отредактировать фрагмент текста — выдавай сразу готовый художественный текст без лишних вступлений.'
+        )
+        user_payload = f"Запрос автора: {question}\n\nТекущий текст главы:\n{editor_text[-3500:] if editor_text else 'Глава пока пустая.'}"
+    else:
+        conn = get_db()
+        books = conn.execute('SELECT title, author, genre, description FROM books ORDER BY id DESC LIMIT 20').fetchall()
+        conn.close()
+        catalog = '\n'.join([f"- «{b['title']}» ({b['author']}, {b['genre']}) — {b['description']}" for b in books]) or 'Каталог пока пуст.'
+
+        system_prompt = (
+            'Ты — дружелюбный 2.5D-котик Блум, гид по книжной соцсети Verblume. '
+            'Отвечай тепло, кратко (2–4 предложения) с лёгкими кошачьими интонациями («мяу», «мур-р»). '
+            'Разделы сайта: «Главная лента», «Книжные шортсы», «Мессенджер» (клубы книг и чаты), «Студия» (открывается в «Мой аккаунт» при выборе статуса Автор/Блогер), «Настройки» (5 тем для чтения).\n'
+            f'Книги на сайте:\n{catalog}'
+        )
+        user_payload = question
+
+    try:
+        access_token = get_gigachat_token(auth_key)
+        ctx = ssl._create_unverified_context()
+        payload = json.dumps({
+            'model': os.environ.get('GIGACHAT_MODEL', 'GigaChat').strip(),
+            'messages': [
+                {'role': 'system', 'content': system_prompt},
+                {'role': 'user', 'content': user_payload}
+            ],
+            'temperature': 0.75
+        }).encode('utf-8')
+
+        chat_url = 'https://' + 'gigachat.devices.sberbank.ru' + '/api/v1/chat/completions'
+        req = urllib.request.Request(
+            chat_url,
+            data=payload,
+            headers={
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'Authorization': f'Bearer {access_token}'
+            }
+        )
+        with urllib.request.urlopen(req, context=ctx, timeout=30) as resp:
+            result = json.loads(resp.read().decode('utf-8'))
+            reply = result['choices'].pop(0)['message']['content'].strip()
+            return jsonify({'status': 'ok', 'reply': reply, 'is_studio': mode == 'studio'})
+    except Exception:
+        return jsonify({
+            'status': 'ok',
+            'reply': 'Мур-мяу, связь с облаком чуть задумалась! Попробуй спросить ещё раз через пару секунд.'
+        })
+
+
 if __name__ == '__main__':
     init_db()
     app.run(host='0.0.0.0', port=5000)

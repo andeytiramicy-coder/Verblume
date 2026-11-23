@@ -825,6 +825,9 @@ function renderReaderChapter(index) {
   document.getElementById('readerPrevBtn').disabled = index <= 0;
   document.getElementById('readerNextBtn').disabled = index >= readerState.chapters.length - 1;
 
+  document.getElementById('mascotWidget')?.classList.add('is-peeking');
+  if (typeof rewardBloomForReading === 'function') rewardBloomForReading();
+
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -849,6 +852,7 @@ function applyReaderFontSize() {
 }
 
 function closeBookReader() {
+  document.getElementById('mascotWidget')?.classList.remove('is-peeking');
   if (readerState.book) {
     openBookPage(readerState.book.id);
   } else {

@@ -1131,3 +1131,392 @@ function insertAiResult() {
   updateEditorStats();
 }
 
+// === ЧАСТЬ 1: 3D-МОДЕЛЬ КОТИКА БЛУМА И ШАПОЧКИ (THREE.JS) ===
+let bloomState = JSON.parse(localStorage.getItem('verblume_bloom_state') || 'null') || {
+  fish: 3, xp: 0, hunger: 80, mood: 85, hat: 'none', isSleeping: false
+};
+
+
+function applyBloomHatMesh() {
+  const activeHat = bloom3D.isReadingBook ? 'glasses' : bloomState.hat;
+  Object.entries(bloom3D.hatsMeshes).forEach(([key, mesh]) => {
+    if (mesh) mesh.visible = (key === activeHat);
+  });
+}
+
+// === ЧАСТЬ 2: ОБЛАЧКО, ЧТЕНИЕ В ПАУЗЕ, ШОРТСЫ И ЭКСКУРСИЯ ===
+let bubbleAutoHideTimer = null;
+
+function showMascotBubble(text, actions = [], autoHideMs = 9000) {
+  const chatBox = document.getElementById('mascotChatBox');
+  const tourCard = document.getElementById('mascotTourCard');
+  if ((chatBox && !chatBox.classList.contains('hidden')) || (tourCard && !tourCard.classList.contains('hidden'))) return;
+
+  const bubble = document.getElementById('mascotSpeechBubble');
+  const textEl = document.getElementById('mascotBubbleText');
+  const actionsEl = document.getElementById('mascotBubbleActions');
+  if (!bubble || !textEl || !actionsEl) return;
+
+  textEl.textContent = text;
+  actionsEl.innerHTML = '';
+
+  actions.forEach(act => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = act.secondary ? 'btn secondary' : 'btn primary';
+    btn.style.cssText = 'padding: 4px 10px; font-size: 11.5px;';
+    btn.textContent = act.label;
+    btn.onclick = () => { hideMascotBubble(); act.onClick(); };
+    actionsEl.appendChild(btn);
+  });
+
+  bubble.classList.remove('hidden');
+  clearTimeout(bubbleAutoHideTimer);
+  if (autoHideMs > 0) bubbleAutoHideTimer = setTimeout(hideMascotBubble, autoHideMs);
+}
+
+function hideMascotBubble() {
+  document.getElementById('mascotSpeechBubble')?.classList.add('hidden');
+}
+
+// 30 секунд бездействия -> кот достаёт книгу с сайта и читает
+let idleSeconds = 0;
+function resetUserIdleTimer() {
+  idleSeconds = 0;
+  if (bloom3D.isReadingBook) {
+    bloom3D.isReadingBook = false;
+    applyBloomHatMesh();
+  }
+}
+['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'].forEach(evt => {
+  window.addEventListener(evt, resetUserIdleTimer, { passive: true });
+});
+
+setInterval(() => {
+  const widget = document.getElementById('mascotWidget');
+  if (!widget || widget.classList.contains('is-touring') || widget.classList.contains('is-peeking')) return;
+  if (bloomState.isSleeping || bloom3D.isReadingBook) return;
+
+  idleSeconds++;
+  if (idleSeconds >= 30 && appData.books && appData.books.length > 0) {
+    const randomBook = appData.books[Math.floor(Math.random() * appData.books.length)];
+    bloom3D.isReadingBook = true;
+    bloom3D.readingBookObj = randomBook;
+    if (bloom3D.bookCoverMat && randomBook.color) bloom3D.bookCoverMat.color.set(randomBook.color);
+    applyBloomHatMesh();
+
+    showMascotBubble(
+      `Мур-р... Пока ты отдыхаешь, я открыл «${randomBook.title}» (${randomBook.author}). Затягивает с первых строк! Почитаем вместе?`,
+      [
+        { label: 'Открыть книгу', onClick: () => openBookPage(randomBook.id) },
+        { label: 'Обсудить с котом', secondary: true, onClick: () => { toggleMascotChat(); askMascotQuick(`Расскажи без спойлеров, о чём книга «${randomBook.title}»?`); } }
+      ],
+      14000
+    );
+  }
+}, 1000);
+
+// Анти-думскроллинг в Шортсах
+let shortsScrollTicks = 0, shortsWarningShown = false;
+function initShortsAntiDoomscroll() {
+  const shortsGrid = document.getElementById('shortsList');
+  if (!shortsGrid || shortsGrid.dataset.bloomWatched) return;
+  shortsGrid.dataset.bloomWatched = '1';
+
+  shortsGrid.addEventListener('scroll', () => {
+    shortsScrollTicks++;
+    if (shortsScrollTicks > 18 && !shortsWarningShown && appData.books.length > 0) {
+      shortsWarningShown = true;
+      const favBook = appData.books[Math.floor(Math.random() * appData.books.length)];
+      bloom3D.jumpTimer = 18;
+      showMascotBubble(
+        `Мяу! Мы уже столько трейлеров пролистали... У меня лапки устали! Давай лучше почитаем «${favBook.title}»?`,
+        [
+          { label: 'Пойти почитать', onClick: () => openBookPage(favBook.id) },
+          { label: 'Ещё чуть-чуть', secondary: true, onClick: () => { shortsScrollTicks = 0; shortsWarningShown = false; } }
+        ],
+        15000
+      );
+    }
+  }, { passive: true });
+}
+
+// Экскурсия при первом входе
+const MASCOT_TOUR_STEPS = [
+  { title: 'Мяу! Я 3D-помощник Блум', text: 'Добро пожаловать в Verblume! Я твой гид и ИИ-помощник. Давай быстро покажу, где тут всё устроено?' },
+  { title: 'Главная лента и Сообщества', text: 'Здесь читатели делятся цитатами, а справа живут Сообщества, Клубы книг и Жанровые гильдии.', view: 'feed' },
+  { title: 'Книжные шортсы и Читалка', text: 'Листай вертикальные трейлеры книг! А чтобы ты не залипал в них надолго, я буду звать тебя читать главы.', view: 'shorts' },
+  { title: 'Студия автора и уход за мной', text: 'В «Мой аккаунт» можно выбрать статус Автора и открыть Студию с ИИ-соавтором. За каждую прочитанную главу я получаю рыбку!', view: 'feed' }
+];
+let mascotTourIndex = 0;
+
+function startMascotTour() {
+  mascotTourIndex = 0;
+  hideMascotBubble();
+  document.getElementById('mascotChatBox')?.classList.add('hidden');
+  document.getElementById('mascotTourBackdrop')?.classList.remove('hidden');
+  document.getElementById('mascotWidget')?.classList.add('is-touring');
+  document.getElementById('mascotTourCard')?.classList.remove('hidden');
+  bloom3D.jumpTimer = 15;
+  renderMascotTourStep();
+}
+
+function renderMascotTourStep() {
+  const step = MASCOT_TOUR_STEPS[mascotTourIndex];
+  if (!step) return finishMascotTour(false);
+  if (step.view && typeof switchView === 'function') switchView(step.view);
+
+  document.getElementById('mascotTourStepBadge').textContent = `Знакомство • ${mascotTourIndex + 1}/${MASCOT_TOUR_STEPS.length}`;
+  document.getElementById('mascotTourTitle').textContent = step.title;
+  document.getElementById('mascotTourText').textContent = step.text;
+  document.getElementById('mascotTourNextBtn').textContent = mascotTourIndex === MASCOT_TOUR_STEPS.length - 1 ? 'Понятно, спасибо! 🐾' : 'Дальше →';
+  bloom3D.jumpTimer = 12;
+}
+
+function nextMascotTourStep() {
+  mascotTourIndex++;
+  if (mascotTourIndex >= MASCOT_TOUR_STEPS.length) finishMascotTour(false);
+  else renderMascotTourStep();
+}
+
+function finishMascotTour(wasSkipped) {
+  localStorage.setItem('verblume_cat_tour_done', '1');
+  document.getElementById('mascotTourCard')?.classList.add('hidden');
+  document.getElementById('mascotTourBackdrop')?.classList.add('hidden');
+  document.getElementById('mascotWidget')?.classList.remove('is-touring');
+  if (typeof switchView === 'function') switchView('feed');
+
+  showMascotBubble(
+    wasSkipped
+      ? 'Хорошо, не буду отвлекать! Я твой помощник Блум — посоветую книгу или подскажу где что, обращайся когда хочешь, мяу!'
+      : 'Вот и всё! Я твой помощник Блум — посоветую интересную книгу или подскажу где что. Обращайся когда хочешь, мяу!',
+    [], 7000
+  );
+}
+
+// === ЧАСТЬ 3: УХОД ЗА КОТИКОМ, ГАРДЕРОБ ШАПОЧЕК И ЧАТ ===
+function updateBloomCareUI() {
+  const lvl = getBloomLevel();
+  const lvlEl = document.getElementById('bloomLevelLabel');
+  const fishEl = document.getElementById('bloomFishCount');
+  const hVal = document.getElementById('bloomHungerVal');
+  const hBar = document.getElementById('bloomHungerBar');
+  const mVal = document.getElementById('bloomMoodVal');
+  const mBar = document.getElementById('bloomMoodBar');
+
+  if (lvlEl) lvlEl.textContent = lvl;
+  if (fishEl) fishEl.textContent = bloomState.fish;
+  if (hVal) hVal.textContent = `${bloomState.hunger}%`;
+  if (hBar) hBar.style.width = `${bloomState.hunger}%`;
+  if (mVal) mVal.textContent = `${bloomState.mood}%`;
+  if (mBar) mBar.style.width = `${bloomState.mood}%`;
+
+  renderBloomHatsGrid();
+}
+
+function switchBloomTab(tab) {
+  ['chat', 'care', 'hats'].forEach(t => {
+    const cap = t.charAt(0).toUpperCase() + t.slice(1);
+    document.getElementById(`bloomTab${cap}`)?.classList.toggle('active', t === tab);
+    document.getElementById(`bloomPanel${cap}`)?.classList.toggle('hidden', t !== tab);
+  });
+  updateBloomCareUI();
+}
+
+function feedBloomCat() {
+  if (bloomState.fish <= 0) {
+    alert('Рыбки закончились! Прочитай любую главу книги на сайте, чтобы получить +1 рыбку.');
+    return;
+  }
+  bloomState.fish--;
+  bloomState.hunger = Math.min(100, bloomState.hunger + 25);
+  bloomState.mood = Math.min(100, bloomState.mood + 10);
+  bloomState.xp += 10;
+  bloomState.isSleeping = false;
+  triggerBloomJump();
+  applyBloomHatMesh();
+  saveBloomState();
+  appendMascotMsg('Ням-ням-ням! Вкуснейшая рыбка, мур-р-р! Спасибо!', 'bot');
+}
+
+function petBloomCat() {
+  bloomState.mood = Math.min(100, bloomState.mood + 15);
+  bloomState.xp += 5;
+  bloomState.isSleeping = false;
+  triggerBloomJump();
+  applyBloomHatMesh();
+  saveBloomState();
+  appendMascotMsg('Мур-р-р-р... Как приятно, когда гладят за ушком!', 'bot');
+}
+
+function toggleBloomSleep() {
+  bloomState.isSleeping = !bloomState.isSleeping;
+  const btn = document.getElementById('sleepToggleBtn');
+  if (btn) btn.textContent = bloomState.isSleeping ? '☀️ Разбудить' : '💤 Уложить спать';
+  applyBloomHatMesh();
+  saveBloomState();
+}
+
+function toggleBloomLaser() {
+  bloom3D.isLaserActive = !bloom3D.isLaserActive;
+  const btn = document.getElementById('laserToggleBtn');
+  if (btn) btn.textContent = bloom3D.isLaserActive ? '🛑 Выкл. лазер' : '🔴 Лазерная указка';
+
+  let dot = document.getElementById('bloomLaserDot');
+  if (bloom3D.isLaserActive) {
+    if (!dot) {
+      dot = document.createElement('div');
+      dot.id = 'bloomLaserDot';
+      dot.className = 'bloom-laser-dot';
+      document.body.appendChild(dot);
+    }
+    bloomState.isSleeping = false;
+    bloomState.mood = Math.min(100, bloomState.mood + 10);
+    applyBloomHatMesh();
+    saveBloomState();
+  } else if (dot) {
+    dot.remove();
+  }
+}
+
+function renderBloomHatsGrid() {
+  const grid = document.getElementById('bloomHatsGrid');
+  if (!grid) return;
+  const lvl = getBloomLevel();
+
+  grid.innerHTML = BLOOM_HATS.map(h => {
+    const unlocked = lvl >= h.minLvl;
+    const isSelected = bloomState.hat === h.id;
+    return `
+      <button type="button" class="btn ${isSelected ? 'primary' : 'secondary'}"
+              style="font-size: 11.5px; padding: 7px 8px; opacity: ${unlocked ? 1 : 0.5};"
+              onclick="selectBloomHat('${h.id}', ${h.minLvl})">
+        ${unlocked ? h.name : `🔒 ${h.name} (Ур.${h.minLvl})`}
+      </button>
+    `;
+  }).join('');
+}
+
+function selectBloomHat(hatId, minLvl) {
+  if (getBloomLevel() < minLvl) {
+    alert(`Эта шапочка откроется на ${minLvl}-м уровне дружбы с Блумом!`);
+    return;
+  }
+  bloomState.hat = hatId;
+  bloom3D.isReadingBook = false;
+  applyBloomHatMesh();
+  saveBloomState();
+}
+
+function rewardBloomForReading() {
+  bloomState.fish = (bloomState.fish || 0) + 1;
+  bloomState.xp = (bloomState.xp || 0) + 10;
+  saveBloomState();
+}
+
+function onMascot3dClick() {
+  triggerBloomJump();
+  hideMascotBubble();
+  if (document.getElementById('mascotWidget')?.classList.contains('is-touring')) return;
+  toggleMascotChat();
+}
+
+function toggleMascotChat() {
+  const box = document.getElementById('mascotChatBox');
+  if (!box) return;
+  hideMascotBubble();
+  box.classList.toggle('hidden');
+  if (!box.classList.contains('hidden')) {
+    updateBloomCareUI();
+    document.getElementById('mascotInput')?.focus();
+  }
+}
+
+function appendMascotMsg(text, sender = 'bot', actionBtn = null) {
+  const list = document.getElementById('mascotMessages');
+  if (!list) return;
+  const div = document.createElement('div');
+  div.className = `mascot-msg ${sender}`;
+  div.textContent = text;
+
+  if (actionBtn) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn primary';
+    btn.style.cssText = 'display:block; margin-top:8px; padding:5px 10px; font-size:11.5px;';
+    btn.textContent = actionBtn.label;
+    btn.onclick = actionBtn.onClick;
+    div.appendChild(btn);
+  }
+
+  list.appendChild(div);
+  list.scrollTop = list.scrollHeight;
+  return div;
+}
+
+function askMascotQuick(text) {
+  switchBloomTab('chat');
+  const input = document.getElementById('mascotInput');
+  if (!input) return;
+  input.value = text;
+  document.getElementById('mascotForm')?.dispatchEvent(new Event('submit', { cancelable: true }));
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initCat3DModel();
+  updateBloomCareUI();
+  initShortsAntiDoomscroll();
+
+  if (!localStorage.getItem('verblume_cat_tour_done')) {
+    setTimeout(startMascotTour, 700);
+  } else {
+    setTimeout(() => {
+      const name = appData.currentUser?.username ? `, ${appData.currentUser.username}` : '';
+      showMascotBubble(`Мяу${name}! С возвращением в Verblume! Я в уголке, если захочешь почитать или поболтать.`, [], 5000);
+    }, 1200);
+  }
+
+  document.getElementById('mascotForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = document.getElementById('mascotInput');
+    const q = input.value.trim();
+    if (!q) return;
+
+    appendMascotMsg(q, 'user');
+    input.value = '';
+    triggerBloomJump();
+
+    const qLow = q.toLowerCase();
+    if (qLow.includes('тему') || qLow.includes('оформлен') || qLow.includes('цвет')) {
+      appendMascotMsg('Мяу! В настройках есть 5 уютных тем для чтения. Открыть их для тебя?', 'bot',
+        { label: 'Перейти в Настройки →', onClick: () => switchView('settings') }
+      );
+      return;
+    }
+
+    if (qLow.includes('издать') || qLow.includes('выложить') || qLow.includes('студи')) {
+      appendMascotMsg('Чтобы публиковать книги, отметь статус «Автор» в профиле — откроется Студия с редактором!', 'bot',
+        {
+          label: appData.currentUser ? 'Открыть Мой аккаунт →' : 'Войти / Регистрация →',
+          onClick: () => appData.currentUser ? openMyProfile() : openAuthModal()
+        }
+      );
+      return;
+    }
+
+    const thinkingEl = appendMascotMsg('Мур-р-р... листаю каталог...', 'bot');
+    try {
+      const res = await fetch('/api/mascot_chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: q })
+      });
+      const data = await res.json();
+      thinkingEl.textContent = data.reply || 'Мяу! Уточни вопрос, пожалуйста.';
+    } catch {
+      thinkingEl.textContent = 'Мяу! Похоже, нет связи с сервером, но я всё равно рядом.';
+    }
+  });
+});
+
+

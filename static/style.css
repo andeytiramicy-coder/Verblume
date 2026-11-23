@@ -1933,6 +1933,259 @@ textarea:focus {
   }
 }
 
+/* === 3D-КОТИК БЛУМ === */
+.mascot-tour-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(2px);
+  z-index: 1190;
+}
+
+.mascot-widget {
+  position: fixed;
+  right: 82px;
+  bottom: 18px;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.mascot-widget.is-touring {
+  right: 50%;
+  bottom: 50%;
+  transform: translate(50%, 50%);
+  align-items: center;
+}
+
+.mascot-25d-stage {
+  width: 108px;
+  height: 108px;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.3s ease, height 0.3s ease;
+}
+
+.mascot-25d-stage:hover {
+  transform: scale(1.06);
+}
+
+.mascot-25d-stage.is-jumping {
+  animation: bloomJump 0.55s ease;
+}
+
+@keyframes bloomJump {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  30% { transform: translateY(4px) scale(1.08, 0.92); }
+  60% { transform: translateY(-18px) scale(0.95, 1.06); }
+}
+
+.mascot-widget.is-touring .mascot-25d-stage {
+  width: 165px;
+  height: 165px;
+}
+
+/* Живые анимации частей тела 2.5D-котика */
+.bloom-breathe {
+  transform-origin: 70px 122px;
+  animation: bloomBreathe 3.2s ease-in-out infinite;
+}
+
+@keyframes bloomBreathe {
+  0%, 100% { transform: scaleY(1) translateY(0); }
+  50% { transform: scaleY(1.025) translateY(-1.5px); }
+}
+
+.bloom-tail {
+  transform-origin: 96px 100px;
+  animation: bloomTailWag 2.8s ease-in-out infinite;
+}
+
+@keyframes bloomTailWag {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(12deg); }
+}
+
+.bloom-ear-l {
+  transform-origin: 42px 44px;
+  animation: bloomEarTwitch 5s infinite;
+}
+
+@keyframes bloomEarTwitch {
+  0%, 90%, 100% { transform: rotate(0deg); }
+  94% { transform: rotate(-9deg); }
+  97% { transform: rotate(3deg); }
+}
+
+.bloom-book-rest {
+  transform: translateY(10px) scale(0.92);
+  transform-origin: 70px 110px;
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bloom-book-reading {
+  transform: translateY(-8px) scale(1.06);
+  transform-origin: 70px 110px;
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bloom-zzz-anim {
+  animation: bloomZzzFloat 2.2s ease-in-out infinite;
+}
+
+@keyframes bloomZzzFloat {
+  0% { opacity: 0.2; transform: translateY(4px); }
+  50% { opacity: 1; transform: translateY(-4px); }
+  100% { opacity: 0.2; transform: translateY(-10px); }
+}
+
+@media (max-width: 768px) {
+  .mascot-widget:not(.is-touring) .mascot-25d-stage {
+    width: 82px;
+    height: 82px;
+  }
+}
+
+.mascot-tour-card,
+.mascot-chat-box {
+  width: 330px;
+  max-width: calc(100vw - 24px);
+  background: var(--bg-card);
+  border: 1.5px solid var(--accent);
+  border-radius: 18px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
+  overflow: hidden;
+}
+
+.mascot-tour-card {
+  padding: 16px;
+}
+
+.mascot-speech-bubble {
+  max-width: 270px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1.5px solid var(--accent);
+  border-radius: 16px 16px 4px 16px;
+  padding: 10px 12px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+}
+
+.mascot-header {
+  padding: 12px 14px;
+  background: var(--bg-hover);
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.mascot-online-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #10b981;
+}
+
+.mascot-messages {
+  padding: 12px;
+  max-height: 230px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--bg-main);
+}
+
+.mascot-msg {
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  max-width: 88%;
+}
+
+.mascot-msg.bot {
+  align-self: flex-start;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+}
+
+.mascot-msg.user {
+  align-self: flex-end;
+  background: var(--accent);
+  color: #fff;
+}
+
+.mascot-quick-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 8px 10px;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border-color);
+}
+
+.mascot-quick-pills button {
+  background: var(--bg-main);
+  color: var(--text-muted);
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  padding: 4px 9px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.mascot-input-row {
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border-color);
+}
+
+.bloom-bar-bg {
+  width: 100%;
+  height: 8px;
+  background: var(--bg-card);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.bloom-bar-fill {
+  height: 100%;
+  background: var(--accent);
+}
+
+.mascot-widget.is-peeking {
+  right: -46px !important;
+  opacity: 0.85;
+}
+
+.bloom-laser-dot {
+  position: fixed;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 12px #ef4444;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+@media (max-width: 768px) {
+  .mascot-widget:not(.is-touring) {
+    right: 8px;
+    bottom: 66px;
+  }
+  .mascot-widget:not(.is-touring) .mascot-3d-stage {
+    width: 74px;
+    height: 74px;
+  }
+}
+
 .hidden {
   display: none !important;
 }

@@ -477,36 +477,7 @@
 
               <div class="toolbar-divider"></div>
 
-              <button type="button" class="tool-btn ai-tool-btn" onclick="toggleAiHelperBox()">✨ ИИ-помощник</button>
               <button type="button" class="tool-btn" title="Очистить черновик" onclick="clearEditorDraft()" style="margin-left: auto; color: #ef4444;">🗑️</button>
-            </div>
-
-            <!-- Рабочая панель ИИ-соавтора -->
-            <div id="aiHelperPanel" class="ai-helper-panel hidden">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <strong>✨ ИИ-соавтор Verblume</strong>
-                <button type="button" class="close-banner" onclick="toggleAiHelperBox()">✕</button>
-              </div>
-
-              <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;">
-                <button type="button" class="tool-btn" onclick="runAiHelper('continue')">✍️ Продолжить сцену</button>
-                <button type="button" class="tool-btn" onclick="runAiHelper('improve')">🪄 Улучшить стиль</button>
-                <button type="button" class="tool-btn" onclick="runAiHelper('ideas')">💡 Идеи поворота</button>
-                <button type="button" class="tool-btn" onclick="runAiHelper('names')">🏷️ Имена и локации</button>
-              </div>
-
-              <div style="display: flex; gap: 6px; margin-bottom: 8px;">
-                <input type="text" id="aiCustomPrompt" placeholder="Свой запрос ИИ (например: опиши мрачный лес в стиле Лавкрафта)...">
-                <button type="button" class="btn primary" onclick="runAiHelper('custom')">Спросить</button>
-              </div>
-
-              <div id="aiResultWrap" class="hidden" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 10px; margin-top: 8px;">
-                <div id="aiResultText" style="font-size: 13px; white-space: pre-line; margin-bottom: 8px; max-height: 180px; overflow-y: auto;"></div>
-                <div style="display: flex; gap: 8px;">
-                  <button type="button" class="btn primary" style="padding: 4px 12px; font-size: 12px;" onclick="insertAiResult()">⬇️ Вставить в главу</button>
-                  <button type="button" class="btn secondary" style="padding: 4px 12px; font-size: 12px;" onclick="document.getElementById('aiResultWrap').classList.add('hidden')">Скрыть</button>
-                </div>
-              </div>
             </div>
 
                         <!-- Лист бумаги для написания текста -->
@@ -724,6 +695,246 @@
     </div>
   </div>
 
+  <!-- ПЛАВАЮЩИЙ 3D-КОТИК БЛУМ (ГИД, ИИ-ПОМОЩНИК И ПИТОМЕЦ) -->
+  <div id="mascotTourBackdrop" class="mascot-tour-backdrop hidden"></div>
+
+  <div id="mascotWidget" class="mascot-widget">
+    <div id="mascotTourCard" class="mascot-tour-card hidden">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+        <span class="role-tag" id="mascotTourStepBadge">Знакомство • 1/4</span>
+        <button type="button" class="close-banner" style="font-size: 12px;" onclick="finishMascotTour(true)">Пропустить ✕</button>
+      </div>
+      <h4 id="mascotTourTitle" style="margin-bottom: 6px;">Мяу! Я 3D-помощник Блум</h4>
+      <p id="mascotTourText" style="font-size: 13.5px; line-height: 1.5; margin-bottom: 12px;">
+        Добро пожаловать в Verblume! Давай за 15 секунд покажу, где тут всё устроено?
+      </p>
+      <div style="display: flex; justify-content: space-between; gap: 8px;">
+        <button type="button" class="btn secondary" style="padding: 6px 12px; font-size: 12px;" onclick="finishMascotTour(true)">Пропустить</button>
+        <button type="button" class="btn primary" style="padding: 6px 14px; font-size: 12px;" id="mascotTourNextBtn" onclick="nextMascotTourStep()">Поехали →</button>
+      </div>
+    </div>
+
+    <div id="mascotSpeechBubble" class="mascot-speech-bubble hidden">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+        <div id="mascotBubbleText" style="font-size: 12.5px; line-height: 1.45;">Мяу!</div>
+        <button type="button" class="close-banner" style="font-size: 12px; line-height: 1;" onclick="hideMascotBubble()">✕</button>
+      </div>
+      <div id="mascotBubbleActions" style="display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap;"></div>
+    </div>
+
+    <div id="mascotChatBox" class="mascot-chat-box hidden">
+      <div class="mascot-header">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span class="mascot-online-dot"></span>
+          <div>
+            <strong style="font-size: 13.5px;">Блум • Ур. <span id="bloomLevelLabel">1</span></strong>
+            <div class="muted-text" style="font-size: 11px;">Рыбки: <strong id="bloomFishCount" style="color: var(--accent);">3</strong> 🐟</div>
+          </div>
+        </div>
+        <div style="display: flex; gap: 6px; align-items: center;">
+          <button type="button" class="tool-btn" style="padding: 2px 7px; font-size: 11px;" title="Экскурсия по сайту" onclick="startMascotTour()">Гид</button>
+          <button type="button" class="close-banner" onclick="toggleMascotChat()">✕</button>
+        </div>
+      </div>
+
+      <div class="auth-tabs" style="margin-bottom: 0; grid-template-columns: repeat(3, 1fr); background: var(--bg-card);">
+        <button type="button" class="chat-tab active" id="bloomTabChat" onclick="switchBloomTab('chat')">Чат и ИИ</button>
+        <button type="button" class="chat-tab" id="bloomTabCare" onclick="switchBloomTab('care')">Уход и игра</button>
+        <button type="button" class="chat-tab" id="bloomTabHats" onclick="switchBloomTab('hats')">Шапочки</button>
+      </div>
+
+      <div id="bloomPanelChat">
+        <div id="mascotMessages" class="mascot-messages">
+          <div class="mascot-msg bot">
+            Мяу! Я Блум. Посоветую книгу, помогу в Студии или просто поболтаем — обращайся когда хочешь!
+          </div>
+        </div>
+        <div class="mascot-quick-pills">
+          <button type="button" onclick="askMascotQuick('Посоветуй интересную книгу с сайта')">Посоветуй книгу</button>
+          <button type="button" onclick="askMascotQuick('Где выложить свою книгу?')">Как издать книгу?</button>
+          <button type="button" onclick="askMascotQuick('Как сменить тему оформления?')">Темы</button>
+        </div>
+        <form id="mascotForm" class="mascot-input-row">
+          <input type="text" id="mascotInput" placeholder="Спроси котика о сайте или книгах..." autocomplete="off" required>
+          <button type="submit" class="btn primary" style="padding: 8px 12px;">→</button>
+        </form>
+      </div>
+
+      <div id="bloomPanelCare" class="hidden" style="padding: 12px; background: var(--bg-main);">
+        <div style="margin-bottom: 10px;">
+          <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px;">
+            <span>Сытость</span><span id="bloomHungerVal">80%</span>
+          </div>
+          <div class="bloom-bar-bg"><div id="bloomHungerBar" class="bloom-bar-fill" style="width: 80%;"></div></div>
+        </div>
+        <div style="margin-bottom: 12px;">
+          <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px;">
+            <span>Настроение и дружба</span><span id="bloomMoodVal">85%</span>
+          </div>
+          <div class="bloom-bar-bg"><div id="bloomMoodBar" class="bloom-bar-fill" style="width: 85%; background: #10b981;"></div></div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+          <button type="button" class="btn primary" style="font-size: 12px; padding: 8px;" onclick="feedBloomCat()">🐟 Покормить (1 рыб.)</button>
+          <button type="button" class="btn secondary" id="laserToggleBtn" style="font-size: 12px; padding: 8px;" onclick="toggleBloomLaser()">🔴 Лазерная указка</button>
+          <button type="button" class="btn secondary" style="font-size: 12px; padding: 8px;" onclick="petBloomCat()">✋ Погладить</button>
+          <button type="button" class="btn secondary" id="sleepToggleBtn" style="font-size: 12px; padding: 8px;" onclick="toggleBloomSleep()">💤 Уложить спать</button>
+        </div>
+        <p class="muted-text" style="font-size: 11.5px; margin: 0;">Читай главы книг — за каждую главу Блум получает +1 рыбку!</p>
+      </div>
+
+      <div id="bloomPanelHats" class="hidden" style="padding: 12px; background: var(--bg-main);">
+        <p class="muted-text" style="font-size: 12px; margin-bottom: 8px;">Выбери шапочку или аксессуар для 3D-модели:</p>
+        <div id="bloomHatsGrid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;"></div>
+      </div>
+    </div>
+
+    <!-- 2.5D-КОТИК БЛУМ (АНИМИРОВАННЫЙ ПЕРСОНАЖ) -->
+    <div id="cat3dBtn" class="mascot-25d-stage" onclick="onMascot3dClick()" title="Погладь меня или нажми, чтобы спросить! Мяу!">
+      <svg id="bloom25dSvg" viewBox="0 0 140 140" width="100%" height="100%" style="overflow: visible;">
+        <defs>
+          <radialGradient id="bFurMain" cx="38%" cy="28%" r="72%">
+            <stop offset="0%" stop-color="#ffb74d"/>
+            <stop offset="55%" stop-color="#e67700"/>
+            <stop offset="100%" stop-color="#8c3b00"/>
+          </radialGradient>
+          <radialGradient id="bFurBelly" cx="50%" cy="40%" r="65%">
+            <stop offset="0%" stop-color="#fff3bf"/>
+            <stop offset="100%" stop-color="#fed7aa"/>
+          </radialGradient>
+          <linearGradient id="bEarPink" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#fda4af"/>
+            <stop offset="100%" stop-color="#e11d48"/>
+          </linearGradient>
+          <radialGradient id="bEyeGreen" cx="35%" cy="35%" r="65%">
+            <stop offset="0%" stop-color="#6ee7b7"/>
+            <stop offset="55%" stop-color="#10b981"/>
+            <stop offset="100%" stop-color="#064e3b"/>
+          </radialGradient>
+          <filter id="bDropShadow" x="-15%" y="-15%" width="130%" height="135%">
+            <feDropShadow dx="0" dy="6" stdDeviation="4" flood-color="#000000" flood-opacity="0.45"/>
+          </filter>
+        </defs>
+
+        <!-- Мягкая тень снизу -->
+        <ellipse cx="70" cy="128" rx="36" ry="7" fill="rgba(0,0,0,0.35)"/>
+
+        <!-- Виляющий хвостик -->
+        <g id="bloomTail" class="bloom-tail">
+          <path d="M96 105 C124 102, 132 76, 118 66 C110 60, 104 72, 112 78 C116 82, 110 93, 94 94 Z" fill="url(#bFurMain)" filter="url(#bDropShadow)"/>
+        </g>
+
+        <!-- Тело котика -->
+        <g id="bloomBodyGroup" class="bloom-breathe" filter="url(#bDropShadow)">
+          <path d="M40 122 C38 92, 46 78, 70 78 C94 78, 102 92, 100 122 Z" fill="url(#bFurMain)"/>
+          <ellipse cx="70" cy="104" rx="17" ry="16" fill="url(#bFurBelly)"/>
+
+          <!-- Уютный шарфик (Аксессуар) -->
+          <g id="hat-scarf" style="display:none;">
+            <path d="M43 79 Q70 91 97 79 L95 89 Q70 100 45 89 Z" fill="#dc2626"/>
+            <path d="M80 86 L92 86 L96 112 L83 110 Z" fill="#b91c1c"/>
+          </g>
+
+          <!-- Голова -->
+          <g id="bloomHead">
+            <!-- Левое ушко -->
+            <g id="bloomEarL" class="bloom-ear-l">
+              <path d="M36 52 L28 18 L58 36 Z" fill="url(#bFurMain)"/>
+              <path d="M39 47 L34 26 L53 38 Z" fill="url(#bEarPink)"/>
+            </g>
+            <!-- Правое ушко -->
+            <g id="bloomEarR" class="bloom-ear-r">
+              <path d="M104 52 L112 18 L82 36 Z" fill="url(#bFurMain)"/>
+              <path d="M101 47 L106 26 L87 38 Z" fill="url(#bEarPink)"/>
+            </g>
+
+            <!-- Объёмная мордочка -->
+            <ellipse cx="70" cy="58" rx="38" ry="33" fill="url(#bFurMain)"/>
+            <!-- Блик на лбу для 2.5D-объёма -->
+            <ellipse cx="58" cy="36" rx="16" ry="7" fill="rgba(255,255,255,0.22)" transform="rotate(-15 58 36)"/>
+            <!-- Полоски на лбу -->
+            <path d="M65 27 L67 35 M70 26 L70 36 M75 27 L73 35" stroke="#9a3412" stroke-width="2.2" stroke-linecap="round"/>
+
+            <!-- Глаза (обычные с подвижными зрачками) -->
+            <g id="bloomEyesNormal">
+              <circle cx="53" cy="56" r="10.5" fill="#ffffff"/>
+              <g id="bloomPupilL">
+                <circle cx="53" cy="56" r="7.5" fill="url(#bEyeGreen)"/>
+                <circle cx="53" cy="56" r="4" fill="#090d16"/>
+                <circle cx="50.5" cy="53" r="2.3" fill="#ffffff"/>
+              </g>
+
+              <circle cx="87" cy="56" r="10.5" fill="#ffffff"/>
+              <g id="bloomPupilR">
+                <circle cx="87" cy="56" r="7.5" fill="url(#bEyeGreen)"/>
+                <circle cx="87" cy="56" r="4" fill="#090d16"/>
+                <circle cx="84.5" cy="53" r="2.3" fill="#ffffff"/>
+              </g>
+            </g>
+
+            <!-- Закрытые глазки (когда спит или жмурится от ласки) -->
+            <g id="bloomEyesClosed" style="display:none;">
+              <path d="M44 57 Q53 63 62 57" fill="none" stroke="#451a03" stroke-width="3" stroke-linecap="round"/>
+              <path d="M78 57 Q87 63 96 57" fill="none" stroke="#451a03" stroke-width="3" stroke-linecap="round"/>
+            </g>
+
+            <!-- Щёчки, носик и ротик -->
+            <ellipse cx="63" cy="69" rx="7" ry="5.5" fill="url(#bFurBelly)"/>
+            <ellipse cx="77" cy="69" rx="7" ry="5.5" fill="url(#bFurBelly)"/>
+            <path d="M66 64 L74 64 L70 68.5 Z" fill="#fb7185"/>
+            <path d="M62 72 Q70 77 70 69 Q70 77 78 72" fill="none" stroke="#451a03" stroke-width="2.2" stroke-linecap="round"/>
+
+            <!-- Усики -->
+            <line x1="24" y1="60" x2="40" y2="63" stroke="#ffedd5" stroke-width="1.6" stroke-linecap="round"/>
+            <line x1="23" y1="68" x2="40" y2="68" stroke="#ffedd5" stroke-width="1.6" stroke-linecap="round"/>
+            <line x1="116" y1="60" x2="100" y2="63" stroke="#ffedd5" stroke-width="1.6" stroke-linecap="round"/>
+            <line x1="117" y1="68" x2="100" y2="68" stroke="#ffedd5" stroke-width="1.6" stroke-linecap="round"/>
+
+            <!-- Очки читателя (Аксессуар) -->
+            <g id="hat-glasses" style="display:none;">
+              <circle cx="53" cy="56" r="12.5" fill="rgba(255,255,255,0.12)" stroke="#1e293b" stroke-width="2.6"/>
+              <circle cx="87" cy="56" r="12.5" fill="rgba(255,255,255,0.12)" stroke="#1e293b" stroke-width="2.6"/>
+              <line x1="65.5" y1="56" x2="74.5" y2="56" stroke="#1e293b" stroke-width="2.6"/>
+            </g>
+
+            <!-- Берет писателя (Аксессуар) -->
+            <g id="hat-beret" style="display:none;">
+              <ellipse cx="74" cy="25" rx="26" ry="10" fill="#2563eb" transform="rotate(-10 74 25)"/>
+              <path d="M74 15 L77 10" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round"/>
+            </g>
+
+            <!-- Шляпа мага (Аксессуар) -->
+            <g id="hat-wizard" style="display:none;">
+              <ellipse cx="70" cy="27" rx="34" ry="7" fill="#5b21b6"/>
+              <path d="M48 27 L70 -6 L92 27 Z" fill="#7c3aed"/>
+              <polygon points="70,6 72,11 77,11 73,14 74,19 70,16 66,19 67,14 63,11 68,11" fill="#fbbf24"/>
+            </g>
+
+            <!-- Корона книголюба (Аксессуар) -->
+            <g id="hat-crown" style="display:none;">
+              <path d="M52 26 L50 10 L61 19 L70 7 L79 19 L90 10 L88 26 Z" fill="#fbbf24" stroke="#d97706" stroke-width="1.5" stroke-linejoin="round"/>
+            </g>
+          </g>
+
+          <!-- Книжка в лапках (поднимается, когда Блум читает в паузе) -->
+          <g id="bloomBookGroup" class="bloom-book-rest">
+            <path d="M36 96 L70 103 L104 96 L104 118 L70 125 L36 118 Z" id="bloomBookCover" fill="#1e293b"/>
+            <path d="M39 94 L70 101 L101 94 L101 114 L70 121 L39 114 Z" fill="#f8fafc"/>
+            <line x1="70" y1="101" x2="70" y2="121" stroke="#cbd5e1" stroke-width="2"/>
+          </g>
+
+          <!-- Передние лапки -->
+          <ellipse cx="48" cy="112" rx="9" ry="7" fill="url(#bFurBelly)" stroke="#d97706" stroke-width="1"/>
+          <ellipse cx="92" cy="112" rx="9" ry="7" fill="url(#bFurBelly)" stroke="#d97706" stroke-width="1"/>
+        </g>
+
+        <!-- Буковки сна Zzz -->
+        <g id="bloomZzz" style="display:none;">
+          <text x="102" y="34" fill="var(--accent)" font-size="14" font-weight="700" class="bloom-zzz-anim">z</text>
+          <text x="112" y="22" fill="var(--accent)" font-size="18" font-weight="700" class="bloom-zzz-anim">Z</text>
+        </g>
+      </svg>
+    </div>
+  </div>
   <script src="{{ url_for('static', filename='state.js') }}"></script>
   <script src="{{ url_for('static', filename='feed.js') }}"></script>
   <script src="{{ url_for('static', filename='messenger.js') }}"></script>
