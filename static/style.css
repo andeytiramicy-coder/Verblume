@@ -11,6 +11,7 @@
   --accent-hover: #ff8c1a;   /* Светящийся золотой при наведении */
   --accent-soft: rgba(230, 119, 0, 0.16);
   --accent-text: #fef3c7;    /* Светлый текст времени внутри своих сообщений */
+  --on-accent: #ffffff;      /* Автоконтрастный текст поверх кнопок */
   --danger: #ef4444;
   --badge-bg: #e67700;
   --glass-bg: rgba(22, 24, 29, 0.9);
@@ -319,13 +320,13 @@ body {
 
 .nav-item.active {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--on-accent);
 }
 
 .badge {
   margin-left: auto;
   background: var(--badge-bg);
-  color: #fff;
+  color: var(--on-accent);
   font-size: 12px;
   font-weight: 700;
   padding: 2px 8px;
@@ -458,7 +459,8 @@ textarea:focus {
 
 .btn.primary {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
+  border: 1px solid rgba(128, 128, 128, 0.25);
 }
 
 .btn.primary:hover {
@@ -812,13 +814,14 @@ textarea:focus {
 
 .chat-item.active {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--on-accent);
 }
 
 .chat-item.active .muted-text,
 .chat-item.active svg {
-  color: rgba(255, 255, 255, 0.85) !important;
-  stroke: #ffffff !important;
+  color: var(--on-accent) !important;
+  opacity: 0.85;
+  stroke: var(--on-accent) !important;
 }
 
 .tg-chat-avatar {
@@ -952,7 +955,7 @@ textarea:focus {
   border-radius: 16px 16px 4px 16px;
   background: var(--accent);
   border-color: var(--accent);
-  color: #ffffff;
+  color: var(--on-accent);
 }
 
 .tg-sender-name {

@@ -15,6 +15,7 @@ UPLOAD_FOLDER = os.path.join('static', 'videos')
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 AVATAR_FOLDER = os.path.join('static', 'avatars')
 os.makedirs(AVATAR_FOLDER, exist_ok=True)
+init_db()
 
 
 @app.route('/api/update_profile', methods=['POST'])

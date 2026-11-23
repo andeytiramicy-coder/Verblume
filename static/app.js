@@ -459,7 +459,7 @@ document.addEventListener('DOMContentLoaded', () => {
 const SMART_VARS = [
   '--bg-main', '--bg-card', '--bg-hover', '--border-color',
   '--text-main', '--text-muted', '--accent', '--accent-hover',
-  '--accent-soft', '--accent-text', '--badge-bg'
+  '--accent-soft', '--accent-text', '--on-accent', '--badge-bg'
 ];
 let smartBaseMode = 'dark';
 
@@ -474,6 +474,11 @@ function mixHex(hex1, hex2, weight) {
   const g = Math.round(c1.g * (1 - weight) + c2.g * weight);
   const b = Math.round(c1.b * (1 - weight) + c2.b * weight);
   return `#${[r, g, b].map(x => x.toString(16).padStart(2, '0')).join('')}`;
+}
+
+function getColorLuminance(hex) {
+  const { r, g, b } = hexToRgb(hex);
+  return (r * 299 + g * 587 + b * 114) / 1000;
 }
 
 function setCustomBaseMode(base) {
@@ -500,10 +505,23 @@ function applySmartPalette(savedCfg = null) {
   if (document.getElementById('smartAccentColor')) document.getElementById('smartAccentColor').value = cfg.accent;
 
   const isDark = cfg.base === 'dark';
-  const bgMain = isDark ? mixHex('#0d0f12', cfg.accent, 0.06) : mixHex('#f8fafc', cfg.accent, 0.05);
-  const bgCard = isDark ? mixHex('#161920', cfg.accent, 0.09) : '#ffffff';
-  const bgHover = isDark ? mixHex('#1e222b', cfg.accent, 0.13) : mixHex('#f1f5f9', cfg.accent, 0.08);
-  const border = isDark ? mixHex('#2a2f3a', cfg.accent, 0.25) : mixHex('#cbd5e1', cfg.accent, 0.28);
+  const rawLum = getColorLuminance(cfg.accent);
+
+  // Защита: если выбран чисто белый на светлой теме или чисто чёрный на тёмной — чуть тонируем кнопку, чтобы она не сливалась с карточкой
+  let safeAccent = cfg.accent;
+  if (!isDark && rawLum > 225) {
+    safeAccent = mixHex(cfg.accent, '#0f172a', 0.14);
+  } else if (isDark && rawLum < 35) {
+    safeAccent = mixHex(cfg.accent, '#ffffff', 0.18);
+  }
+
+  // Противовес: тёмный текст на светлых кнопках и белый текст на тёмных
+  const onAccent = getColorLuminance(safeAccent) > 150 ? '#0f172a' : '#ffffff';
+
+  const bgMain = isDark ? mixHex('#0d0f12', safeAccent, 0.06) : mixHex('#f8fafc', safeAccent, 0.05);
+  const bgCard = isDark ? mixHex('#161920', safeAccent, 0.09) : '#ffffff';
+  const bgHover = isDark ? mixHex('#1e222b', safeAccent, 0.13) : mixHex('#f1f5f9', safeAccent, 0.08);
+  const border = isDark ? mixHex('#2a2f3a', safeAccent, 0.25) : mixHex('#cbd5e1', safeAccent, 0.28);
 
   const root = document.documentElement;
   root.setAttribute('data-theme', 'custom');
@@ -513,13 +531,14 @@ function applySmartPalette(savedCfg = null) {
   root.style.setProperty('--border-color', border);
   root.style.setProperty('--text-main', isDark ? '#f8fafc' : '#0f172a');
   root.style.setProperty('--text-muted', isDark ? '#94a3b8' : '#475569');
-  root.style.setProperty('--accent', cfg.accent);
-  root.style.setProperty('--accent-hover', mixHex(cfg.accent, isDark ? '#ffffff' : '#000000', 0.14));
-  root.style.setProperty('--accent-soft', `${cfg.accent}24`);
-  root.style.setProperty('--badge-bg', cfg.accent);
+  root.style.setProperty('--accent', safeAccent);
+  root.style.setProperty('--accent-hover', mixHex(safeAccent, onAccent, 0.15));
+  root.style.setProperty('--accent-soft', `${safeAccent}24`);
+  root.style.setProperty('--on-accent', onAccent);
+  root.style.setProperty('--badge-bg', safeAccent);
 
   const sw = document.getElementById('customThemeSwatch');
-  if (sw) sw.style.background = `linear-gradient(135deg, ${bgCard} 50%, ${cfg.accent} 50%)`;
+  if (sw) sw.style.background = `linear-gradient(135deg, ${bgCard} 50%, ${safeAccent} 50%)`;
 
   localStorage.setItem('verblume_custom_theme', JSON.stringify(cfg));
   localStorage.setItem('verblume_theme', 'custom');

@@ -60,16 +60,19 @@ function updateProfileUI() {
     notifBtn.style.setProperty('display', isLogged ? 'flex' : 'none', 'important');
   }
 
-  // Показываем блок «Мой аккаунт» внутри Настроек всем авторизованным
   const accWrap = document.getElementById('settingsAccountWrapper');
   if (accWrap) accWrap.classList.toggle('hidden', !isLogged);
 
-  // Показываем блок «Админ-панель» внутри Настроек строго только Администратору
   const adminWrap = document.getElementById('settingsAdminWrapper');
   if (adminWrap) adminWrap.classList.toggle('hidden', !isAdmin);
 
-  const settingsLogout = document.getElementById('settingsLogoutCard');
-  if (settingsLogout) settingsLogout.classList.toggle('hidden', !isLogged);
+  document.getElementById('stabBtn-profile')?.classList.toggle('hidden', !isLogged);
+  document.getElementById('stabBtn-security')?.classList.toggle('hidden', !isLogged);
+  document.getElementById('stabBtn-admin')?.classList.toggle('hidden', !isAdmin);
+
+  if (!isLogged && typeof switchSettingsTab === 'function') {
+    switchSettingsTab('theme');
+  }
 
   const avatarBox = document.getElementById('userAvatar');
   const guestBox = document.getElementById('guestBox');
@@ -135,6 +138,7 @@ function updateProfileUI() {
 }
 
 function switchView(viewName) {
+  if (!viewName) return;
   const isLogged = Boolean(appData.currentUser);
   if (!isLogged && ['account', 'more', 'admin'].includes(viewName)) {
     openAuthModal();
@@ -195,4 +199,15 @@ async function likeItem(type, id) {
     body: JSON.stringify({ user_name: user.name })
   });
   await loadAllData();
+}
+function switchSettingsTab(tabName) {
+  const bar = document.getElementById('settingsTabsBar');
+  if (!bar) return;
+
+  bar.querySelectorAll('.feed-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.stab === tabName);
+  });
+  document.querySelectorAll('.settings-tab-panel').forEach(panel => {
+    panel.classList.toggle('hidden', panel.id !== `settingsPanel-${tabName}`);
+  });
 }
