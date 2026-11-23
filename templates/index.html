@@ -15,7 +15,7 @@
       document.head.appendChild(l);
     })();
   </script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='4') }}">
   <script>
     (function() {
       const l = document.createElement('link');
@@ -1049,9 +1049,9 @@
       </svg>
     </div>
   </div>
-  <script src="{{ url_for('static', filename='state.js') }}"></script>
-  <script src="{{ url_for('static', filename='feed.js') }}"></script>
-  <script src="{{ url_for('static', filename='messenger.js') }}"></script>
-  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script src="{{ url_for('static', filename='state.js', v='4') }}"></script>
+  <script src="{{ url_for('static', filename='feed.js', v='4') }}"></script>
+  <script src="{{ url_for('static', filename='messenger.js', v='4') }}"></script>
+  <script src="{{ url_for('static', filename='app.js', v='4') }}"></script>
 </body>
 </html>
