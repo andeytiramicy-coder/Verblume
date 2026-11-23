@@ -173,6 +173,7 @@ def api_add_book():
     genre = request.form.get('genre')
     chars = int(request.form.get('chars_count', 50000))
     color = request.form.get('color', '#2563eb')
+    cover_file = request.form.get('cover_file', '').strip()
     description = request.form.get('description')
     teaser = request.form.get('teaser')
 
@@ -187,9 +188,9 @@ def api_add_book():
     conn = get_db()
     cur = conn.cursor()
     cur.execute('''
-        INSERT INTO books (title, author, genre, chars_count, color, video_file, description, teaser, likes)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)
-    ''', (title, author, genre, chars, color, video_filename, description, teaser))
+        INSERT INTO books (title, author, genre, chars_count, color, video_file, cover_file, description, teaser, likes)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+    ''', (title, author, genre, chars, color, video_filename, cover_file, description, teaser))
     book_id = cur.lastrowid
 
     cur.execute('INSERT INTO channels (book_id, name, is_locked) VALUES (?, ?, 1)', (book_id, '📢 Анонсы автора'))
@@ -700,11 +701,12 @@ def api_mascot_chat():
     if not question:
         return jsonify({'status': 'error', 'reason': 'Пустой вопрос'}), 400
 
-    auth_key = os.environ.get('GIGACHAT_AUTH_KEY', '').strip()
+    raw_key = os.environ.get('GIGACHAT_AUTH_KEY', '').strip()
+    auth_key = raw_key[6:].strip() if raw_key.lower().startswith('basic ') else raw_key
     if not auth_key:
         return jsonify({
             'status': 'ok',
-            'reply': 'Мяу! Ключ GigaChat пока не задан в настройках сервера, но я всё равно рядом и подскажу по сайту!'
+            'reply': 'Мяу! Ключ GIGACHAT_AUTH_KEY не задан в переменных Amvera. Добавь его и нажми «Перезапустить».'
         })
 
     if mode == 'studio':
@@ -754,11 +756,91 @@ def api_mascot_chat():
             result = json.loads(resp.read().decode('utf-8'))
             reply = result['choices'].pop(0)['message']['content'].strip()
             return jsonify({'status': 'ok', 'reply': reply, 'is_studio': mode == 'studio'})
-    except Exception:
+    except Exception as e:
         return jsonify({
             'status': 'ok',
-            'reply': 'Мур-мяу, связь с облаком чуть задумалась! Попробуй спросить ещё раз через пару секунд.'
+            'reply': f'Мяу, ошибка GigaChat: {str(e)}'
         })
+
+
+@app.route('/api/generate_cover', methods=['POST'])
+def api_generate_cover():
+    import re
+    import uuid
+    import urllib.request
+    import urllib.parse
+
+    data = request.json or {}
+    title = data.get('title', '').strip()
+    genre = data.get('genre', '').strip()
+    custom_prompt = data.get('prompt', '').strip()
+
+    raw_key = os.environ.get('GIGACHAT_AUTH_KEY', '').strip()
+    auth_key = raw_key[6:].strip() if raw_key.lower().startswith('basic ') else raw_key
+    if not auth_key:
+        return jsonify({'status': 'error', 'reason': 'Не задан ключ GIGACHAT_AUTH_KEY на сервере'}), 400
+
+    prompt_text = custom_prompt or f"Книжная обложка для книги «{title or 'Без названия'}» в жанре {genre or 'фэнтези'}, атмосферная иллюстрация, высокая детализация, без текста и букв"
+    full_prompt = f"Нарисуй вертикальную иллюстрацию для обложки книги (строго без надписей, букв и текста): {prompt_text}"
+
+    try:
+        ctx = ssl._create_unverified_context()
+        scope = os.environ.get('GIGACHAT_SCOPE', 'GIGACHAT_API_PERS').strip()
+
+        oauth_req = urllib.request.Request(
+            'https://' + 'ngw.devices.sberbank.ru:9443' + '/api/v2/oauth',
+            data=urllib.parse.urlencode({'scope': scope}).encode('utf-8'),
+            headers={
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'Accept': 'application/json',
+                'RqUID': str(uuid.uuid4()),
+                'Authorization': f'Basic {auth_key}'
+            }
+        )
+        with urllib.request.urlopen(oauth_req, context=ctx, timeout=15) as r:
+            access_token = json.loads(r.read().decode('utf-8'))['access_token']
+
+        payload = json.dumps({
+            'model': os.environ.get('GIGACHAT_MODEL', 'GigaChat').strip(),
+            'messages': [{'role': 'user', 'content': full_prompt}],
+            'function_call': 'auto'
+        }).encode('utf-8')
+
+        chat_req = urllib.request.Request(
+            'https://' + 'gigachat.devices.sberbank.ru' + '/api/v1/chat/completions',
+            data=payload,
+            headers={
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'Authorization': f'Bearer {access_token}'
+            }
+        )
+        with urllib.request.urlopen(chat_req, context=ctx, timeout=45) as resp:
+            res_json = json.loads(resp.read().decode('utf-8'))
+            content = res_json['choices'].pop(0)['message']['content']
+
+        match = re.search(r'<img[^>]+src=["\']([^"\']+)["\']', content)
+        if not match:
+            return jsonify({'status': 'error', 'reason': 'Нейросеть не вернула картинку. Попробуйте уточнить описание.'}), 400
+
+        file_id = match.group(1)
+        img_req = urllib.request.Request(
+            f"https://sberbank.ru{file_id}/content",
+            headers={'Accept': 'image/jpg', 'Authorization': f'Bearer {access_token}'}
+        )
+
+        covers_dir = os.path.join('static', 'covers')
+        os.makedirs(covers_dir, exist_ok=True)
+        filename = f"cover_{uuid.uuid4().hex[:10]}.jpg"
+        filepath = os.path.join(covers_dir, filename)
+
+        with urllib.request.urlopen(img_req, context=ctx, timeout=30) as img_resp:
+            with open(filepath, 'wb') as f:
+                f.write(img_resp.read())
+
+        return jsonify({'status': 'ok', 'cover_file': filename, 'cover_url': f'/static/covers/{filename}'})
+    except Exception as e:
+        return jsonify({'status': 'error', 'reason': f'Ошибка генерации обложки: {str(e)}'}), 500
 
 
 if __name__ == '__main__':

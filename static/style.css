@@ -69,22 +69,63 @@
   --glass-bg: rgba(15, 23, 20, 0.85);
 }
 
-/* === 5. БЕЛАЯ ТРЯСОГУЗКА (ЧИСТЫЙ КОНТРАСТ) === */
+/* === 5. БЕЛАЯ ТРЯСОГУЗКА (СВЕТЛАЯ ТЕМА) === */
 [data-theme="wagtail"] {
-  --bg-main: #f4f5f6;
+  --bg-main: #f8fafc;
   --bg-card: #ffffff;
-  --bg-hover: #e5e7eb;
-  --border-color: #d1d5db;
-  --text-main: #111315;
-  --text-muted: #525860;
-  --text-dim: #7c828a;
-  --accent: #181a1d;
-  --accent-hover: #32363c;
-  --accent-soft: #e6e9ec;
-  --accent-text: #d1d5db;
+  --bg-hover: #f1f5f9;
+  --border-color: #cbd5e1;
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --text-dim: #64748b;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: rgba(37, 99, 235, 0.12);
+  --accent-text: #dbeafe;
   --danger: #dc2626;
-  --badge-bg: #181a1d;
-  --glass-bg: rgba(255, 255, 255, 0.9);
+  --badge-bg: #2563eb;
+  --glass-bg: rgba(255, 255, 255, 0.92);
+}
+
+/* === 6. РЕЖИМ ДЛЯ СЛАБОВИДЯЩИХ (МАКСИМАЛЬНЫЙ КОНТРАСТ И КРУПНЫЙ ШРИФТ) === */
+[data-theme="accessible"] {
+  --bg-main: #ffffff;
+  --bg-card: #ffffff;
+  --bg-hover: #f1f5f9;
+  --border-color: #000000;
+  --text-main: #000000;
+  --text-muted: #111827;
+  --text-dim: #1f2937;
+  --accent: #000000;
+  --accent-hover: #1f2937;
+  --accent-soft: #e2e8f0;
+  --accent-text: #ffffff;
+  --badge-bg: #000000;
+}
+
+[data-theme="accessible"] body,
+[data-theme="accessible"] p,
+[data-theme="accessible"] input,
+[data-theme="accessible"] textarea,
+[data-theme="accessible"] select,
+[data-theme="accessible"] button {
+  font-size: 18px !important;
+  line-height: 1.65 !important;
+}
+
+[data-theme="accessible"] .card,
+[data-theme="accessible"] .btn,
+[data-theme="accessible"] input,
+[data-theme="accessible"] textarea,
+[data-theme="accessible"] select {
+  border-width: 2px !important;
+  border-color: #000000 !important;
+}
+
+[data-theme="accessible"] .btn.primary {
+  background: #000000 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
 }
 
 /* Стили карточек выбора темы в настройках */
@@ -1960,7 +2001,7 @@ html, body {
     font-size: 11px !important;
   }
 
-  /* 2. Нижнее меню навигации (под большой палец) */
+  /* 2. Нижнее меню навигации: 4 основные вкладки + 5-я «Студия» (если открыта у автора) */
   .sidebar .side-nav {
     position: fixed;
     bottom: 0;
@@ -1975,6 +2016,11 @@ html, body {
     padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
     gap: 2px;
     z-index: 1002;
+  }
+
+  .sidebar .nav-item[data-view="account"],
+  .sidebar .nav-item[data-view="admin"] {
+    display: none !important;
   }
 
   .sidebar .nav-item,

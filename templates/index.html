@@ -118,7 +118,91 @@
     <main class="main-area">
       <section id="view-settings" class="view">
                 <div class="card">
-          <h3><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5"></circle><circle cx="17.5" cy="10.5" r=".5"></circle><circle cx="8.5" cy="7.5" r=".5"></circle><circle cx="6.5" cy="12.5" r=".5"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path></svg> Оформление и темы для чтения</h3>
+          <h3>Оформление и темы сайта</h3>
+          <p class="muted-text" style="margin-bottom: 12px;">Выберите готовый режим или настройте свой оттенок:</p>
+
+          <!-- Главные режимы: Тёмная, Светлая, Для слабовидящих -->
+          <div class="theme-presets-grid" style="margin-bottom: 14px;">
+            <button type="button" class="theme-preset-card" data-theme-btn="default" onclick="setAppTheme('default')">
+              <span class="theme-swatch" style="background: linear-gradient(135deg, #161413 50%, #d97706 50%);"></span>
+              <div>
+                <strong>Тёмная тема</strong>
+                <div class="muted-text" style="font-size: 11px;">Комфортный ночной режим</div>
+              </div>
+            </button>
+
+            <button type="button" class="theme-preset-card" data-theme-btn="wagtail" onclick="setAppTheme('wagtail')">
+              <span class="theme-swatch" style="background: linear-gradient(135deg, #f8fafc 50%, #2563eb 50%);"></span>
+              <div>
+                <strong>Светлая тема</strong>
+                <div class="muted-text" style="font-size: 11px;">Чистый дневной интерфейс</div>
+              </div>
+            </button>
+
+            <button type="button" class="theme-preset-card" data-theme-btn="accessible" onclick="setAppTheme('accessible')">
+              <span class="theme-swatch" style="background: linear-gradient(135deg, #ffffff 50%, #000000 50%); border: 2px solid #000;"></span>
+              <div>
+                <strong>Для слабовидящих</strong>
+                <div class="muted-text" style="font-size: 11px;">Крупный шрифт и чёткий контраст</div>
+              </div>
+            </button>
+
+            <button type="button" class="theme-preset-card" data-theme-btn="parchment" onclick="setAppTheme('parchment')">
+              <span class="theme-swatch" style="background: linear-gradient(135deg, #f4ecd8 50%, #b45309 50%);"></span>
+              <div>
+                <strong>Тёплый пергамент</strong>
+                <div class="muted-text" style="font-size: 11px;">Уютная бумага для книг</div>
+              </div>
+            </button>
+
+            <button type="button" class="theme-preset-card" data-theme-btn="academia" onclick="setAppTheme('academia')">
+              <span class="theme-swatch" style="background: linear-gradient(135deg, #0f1714 50%, #10b981 50%);"></span>
+              <div>
+                <strong>Dark Academia</strong>
+                <div class="muted-text" style="font-size: 11px;">Хвойный и изумруд</div>
+              </div>
+            </button>
+
+            <button type="button" class="theme-preset-card" data-theme-btn="custom" onclick="setAppTheme('custom')">
+              <span class="theme-swatch" id="customThemeSwatch" style="background: linear-gradient(135deg, #16181d 50%, #e67700 50%);"></span>
+              <div>
+                <strong>Своя палитра</strong>
+                <div class="muted-text" style="font-size: 11px;">Подобранная вами ниже</div>
+              </div>
+            </button>
+          </div>
+
+          <!-- Умный конструктор палитры (автоподбор гармоничных тонов) -->
+          <div style="background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 14px; padding: 14px;">
+            <h4 style="margin-bottom: 6px;">Умный подбор своей палитры</h4>
+            <p class="muted-text" style="font-size: 12px; margin-bottom: 12px;">
+              Выберите основу и один главный цвет — система сама подберёт мягкие оттенки фона и читаемый контраст текста:
+            </p>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px;">
+              <div class="auth-tabs" style="margin-bottom: 0; width: 220px;">
+                <button type="button" class="chat-tab active" id="customBaseDarkBtn" onclick="setCustomBaseMode('dark')">Тёмная основа</button>
+                <button type="button" class="chat-tab" id="customBaseLightBtn" onclick="setCustomBaseMode('light')">Светлая основа</button>
+              </div>
+
+              <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;">
+                <span>Главный цвет:</span>
+                <input type="color" id="smartAccentColor" value="#e67700" oninput="applySmartPalette()" style="width: 44px; height: 34px; padding: 2px; cursor: pointer;">
+              </label>
+            </div>
+
+            <!-- Быстрые гармоничные оттенки -->
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+              <span class="muted-text" style="font-size: 12px;">Готовые акценты:</span>
+              <button type="button" onclick="pickSmartAccent('#e67700')" style="width:26px;height:26px;border-radius:50%;background:#e67700;border:2px solid #fff;cursor:pointer;" title="Янтарь"></button>
+              <button type="button" onclick="pickSmartAccent('#2563eb')" style="width:26px;height:26px;border-radius:50%;background:#2563eb;border:2px solid #fff;cursor:pointer;" title="Сапфир"></button>
+              <button type="button" onclick="pickSmartAccent('#059669')" style="width:26px;height:26px;border-radius:50%;background:#059669;border:2px solid #fff;cursor:pointer;" title="Изумруд"></button>
+              <button type="button" onclick="pickSmartAccent('#7c3aed')" style="width:26px;height:26px;border-radius:50%;background:#7c3aed;border:2px solid #fff;cursor:pointer;" title="Аметист"></button>
+              <button type="button" onclick="pickSmartAccent('#db2777')" style="width:26px;height:26px;border-radius:50%;background:#db2777;border:2px solid #fff;cursor:pointer;" title="Рубин"></button>
+              <button type="button" onclick="pickSmartAccent('#0891b2')" style="width:26px;height:26px;border-radius:50%;background:#0891b2;border:2px solid #fff;cursor:pointer;" title="Бирюза"></button>
+            </div>
+          </div>
+        </div>
           <p class="muted-text">Выберите комфортную палитру для глаз — выбор сохранится автоматически:</p>
           <div class="theme-presets-grid">
             <button type="button" class="theme-preset-card" data-theme-btn="default" onclick="setAppTheme('default')">

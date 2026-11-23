@@ -107,7 +107,8 @@ def init_db():
     for col_sql in [
         "ALTER TABLE users ADD COLUMN statuses TEXT DEFAULT '👤 Читатель'",
         "ALTER TABLE users ADD COLUMN bio TEXT DEFAULT ''",
-        "ALTER TABLE posts ADD COLUMN group_id INTEGER"
+        "ALTER TABLE posts ADD COLUMN group_id INTEGER",
+        "ALTER TABLE books ADD COLUMN cover_file TEXT DEFAULT ''"
     ]:
         try:
             cur.execute(col_sql)
