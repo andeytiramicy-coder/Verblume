@@ -132,7 +132,7 @@ function updateProfileUI() {
   }
 }
 
-function switchView(viewName) {
+function switchView(viewName, skipHistory = false) {
   if (!viewName) return;
   const isLogged = Boolean(appData.currentUser);
   if (!isLogged && ['account', 'more', 'admin'].includes(viewName)) {
@@ -160,7 +160,39 @@ function switchView(viewName) {
     renderLibraryView();
     if (typeof markLibraryNotifsRead === 'function') markLibraryNotifsRead();
   }
+
+  // Записываем переход в историю браузера, чтобы работала кнопка и свайп «Назад»
+  if (!skipHistory && window.history && window.history.pushState) {
+    const navState = {
+      view: viewName,
+      bookId: typeof readerState !== 'undefined' && readerState.book ? readerState.book.id : null,
+      chapterIdx: typeof readerState !== 'undefined' ? readerState.currentIndex : 0,
+      authorName: typeof currentAuthorSiteName !== 'undefined' ? currentAuthorSiteName : null,
+      community: typeof currentCommunity !== 'undefined' ? currentCommunity : null
+    };
+    window.history.pushState(navState, '', `#${viewName}`);
+  }
 }
+
+// Обработка нажатия стрелки «Назад» в браузере или свайпа на телефоне
+window.addEventListener('popstate', (event) => {
+  const st = event.state;
+  if (!st || !st.view) {
+    switchView('feed', true);
+    return;
+  }
+  if (st.view === 'book-page' && st.bookId && typeof openBookPage === 'function') {
+    openBookPage(st.bookId, true);
+  } else if (st.view === 'reader' && st.bookId && typeof openBookReader === 'function') {
+    openBookReader(st.bookId, st.chapterIdx || 0, true);
+  } else if (st.view === 'author' && st.authorName && typeof openAuthorSite === 'function') {
+    openAuthorSite(st.authorName, true);
+  } else if (st.view === 'community' && st.community && typeof openCommunityPage === 'function') {
+    openCommunityPage(st.community.type, st.community.id, true);
+  } else {
+    switchView(st.view, true);
+  }
+});
 
 function openMyProfile() {
   if (!requireAuth()) return;
@@ -179,6 +211,7 @@ async function loadAllData() {
   appData.users = data.users || [];
   appData.subscriptions = data.subscriptions || [];
   appData.series = data.series || [];
+  appData.user_likes = data.user_likes || [];
   if (typeof refreshStudioSeriesSelectors === 'function') refreshStudioSeriesSelectors();
 
   updateProfileUI();

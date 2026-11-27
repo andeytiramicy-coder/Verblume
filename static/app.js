@@ -306,7 +306,7 @@ document.addEventListener('DOMContentLoaded', () => {
     formData.append('title', document.getElementById('bookTitle').value);
     formData.append('author', user.name);
     formData.append('genre', document.getElementById('bookGenre').value);
-    formData.append('chars_count', charsCount > 0 ? charsCount : 1000);
+    formData.append('chars_count', charsCount);
     formData.append('color', document.getElementById('bookColor').value);
     formData.append('coauthor', document.getElementById('bookCoauthor')?.value.trim() || '');
     formData.append('series_id', document.getElementById('bookSeriesSelect')?.value || '0');
@@ -517,21 +517,39 @@ function applySmartPalette(savedCfg = null) {
   if (document.getElementById('smartAccentColor')) document.getElementById('smartAccentColor').value = cfg.accent;
 
   const isDark = cfg.base === 'dark';
-  const rawLum = getColorLuminance(cfg.accent);
 
-  // Защита: если выбран чисто белый на светлой теме или чисто чёрный на тёмной — чуть тонируем кнопку, чтобы она не сливалась с карточкой
+  // Считаем относительную яркость и реальный контраст WCAG между кнопкой и карточкой
+  const relLum = (hex) => {
+    const { r, g, b } = hexToRgb(hex);
+    const ch = [r, g, b].map(v => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+  };
+  const contrastRatio = (c1, c2) => {
+    const l1 = relLum(c1), l2 = relLum(c2);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  };
+
   let safeAccent = cfg.accent;
-  if (!isDark && rawLum > 225) {
-    safeAccent = mixHex(cfg.accent, '#0f172a', 0.14);
-  } else if (isDark && rawLum < 35) {
-    safeAccent = mixHex(cfg.accent, '#ffffff', 0.18);
+  let bgCard = isDark ? mixHex('#161920', safeAccent, 0.09) : '#ffffff';
+
+  // Если контраст кнопки к фону карточки слабый (< 3.2), плавно подтягиваем яркость:
+  // на тёмной теме — делаем кнопку ярче, на светлой — глубже и темнее
+  let guard = 0;
+  while (contrastRatio(safeAccent, bgCard) < 3.2 && guard < 18) {
+    safeAccent = isDark ? mixHex(safeAccent, '#ffffff', 0.12) : mixHex(safeAccent, '#0f172a', 0.12);
+    bgCard = isDark ? mixHex('#161920', safeAccent, 0.09) : '#ffffff';
+    guard++;
   }
 
-  // Противовес: тёмный текст на светлых кнопках и белый текст на тёмных
-  const onAccent = getColorLuminance(safeAccent) > 150 ? '#0f172a' : '#ffffff';
+  // Текст внутри самой кнопки тоже подбираем по максимальному контрасту
+  const onAccent = contrastRatio(safeAccent, '#ffffff') >= contrastRatio(safeAccent, '#0f172a')
+    ? '#ffffff'
+    : '#0f172a';
 
   const bgMain = isDark ? mixHex('#0d0f12', safeAccent, 0.06) : mixHex('#f8fafc', safeAccent, 0.05);
-  const bgCard = isDark ? mixHex('#161920', safeAccent, 0.09) : '#ffffff';
   const bgHover = isDark ? mixHex('#1e222b', safeAccent, 0.13) : mixHex('#f1f5f9', safeAccent, 0.08);
   const border = isDark ? mixHex('#2a2f3a', safeAccent, 0.25) : mixHex('#cbd5e1', safeAccent, 0.28);
 
@@ -1925,8 +1943,8 @@ function updateBloomQuickPills() {
 }
 
 const _baseSwitchView = window.switchView;
-window.switchView = function(viewName) {
-  if (typeof _baseSwitchView === 'function') _baseSwitchView(viewName);
+window.switchView = function(viewName, ...args) {
+  if (typeof _baseSwitchView === 'function') _baseSwitchView(viewName, ...args);
   applyBloomHatMesh();
   updateBloomQuickPills();
 
@@ -2055,57 +2073,221 @@ function hideCatCompletely() {
   applyCatVisibilitySettings();
 }
 
-const MASCOT_TOUR_STEPS = [
-  { title: 'Мяу! Я помощник Блум', text: 'Добро пожаловать в Verblume! Я твой гид по сайту и ИИ-соавтор. Давай быстро покажу, где тут всё устроено?' },
-  { title: 'Главная лента и Сообщества', text: 'Здесь читатели делятся цитатами, а справа живут Сообщества, Клубы книг и Жанровые гильдии.', view: 'feed' },
-  { title: 'Книжные шортсы и Читалка', text: 'Листай вертикальные трейлеры книг! А чтобы ты не залипал в них надолго, я буду звать тебя читать главы.', view: 'shorts' },
-  { title: 'Студия автора и ИИ-редактор', text: 'В «Мой аккаунт» можно выбрать статус Автора и открыть Студию — там я помогу тебе писать и редактировать книги!', view: 'feed' }
-];
+// === УМНЫЙ ПОЭКРАННЫЙ ГИД БЛУМА С ПОДСВЕТКОЙ ЗОН ===
+const SECTION_TOURS = {
+  feed: [
+    {
+      selector: '.top-search-bar, .mobile-header-search',
+      title: '1. Умный поиск по всему сайту',
+      text: 'Здесь можно мгновенно найти любую книгу, цикл, жанр или профиль автора по имени.'
+    },
+    {
+      selector: '#homeGenrePills',
+      title: '2. Быстрый фильтр по жанрам',
+      text: 'Нажмите на любой жанр, чтобы оставить на витрине только книги выбранного направления.'
+    },
+    {
+      selector: '#homeBookSections',
+      title: '3. Витрина и поддержка новичков',
+      text: 'Полки «Топ книг», «Новинки» и «Недавно обновлённые». Новые книги сразу попадают на главную, чтобы их заметили читатели!'
+    },
+    {
+      selector: '.right-panel',
+      title: '4. Сообщества, клубы и гильдии',
+      text: 'Здесь живут группы читателей, клубы конкретных книг и жанровые сообщества. Нажмите на иконку, чтобы открыть список.'
+    },
+    {
+      selector: '#newPostForm',
+      title: '5. Лента обсуждений и блогов',
+      text: 'Здесь можно написать отзыв, поделиться цитатой из книги или почитать посты любимых авторов.'
+    }
+  ],
+  shorts: [
+    {
+      selector: '.tiktok-story',
+      title: '1. Тизер и атмосфера книги',
+      text: 'Листайте ленту вертикально! Здесь показан самый цепляющий отрывок и краткая аннотация, чтобы понять, заходит ли история.'
+    },
+    {
+      selector: '.tiktok-bottom-info',
+      title: '2. Переход к чтению и автору',
+      text: 'Нажмите «Открыть книгу», чтобы перейти к оглавлению и начать читать, или кликните по имени автора.'
+    },
+    {
+      selector: '.tiktok-side-actions',
+      title: '3. Быстрые действия',
+      text: 'Ставьте лайки, переходите сразу в чат-клуб этой книги или сохраняйте её на свою «Полку» на потом.'
+    }
+  ],
+  messenger: [
+    {
+      selector: '.tg-sidebar-top',
+      title: '1. Фильтры и поиск диалогов',
+      text: 'Переключайтесь между клубами книг, жанровыми гильдиями и личными сообщениями с авторами.'
+    },
+    {
+      selector: '#chatList',
+      title: '2. Ветки каждой книги',
+      text: 'У каждой книги автоматически создаются две ветки: закрытый канал «Анонсы автора» и открытый «Общий чат» для читателей.'
+    },
+    {
+      selector: '.chat-window',
+      title: '3. Переписка и офлайн-очередь',
+      text: 'Общайтесь в реальном времени. Даже если пропал интернет, ваше сообщение сохранится и уйдёт само при появлении сети.'
+    }
+  ],
+  more: [
+    {
+      selector: '#studioTabBooks',
+      title: '1. Разделы Студии автора',
+      text: 'Здесь можно опубликовать новую книгу, объединить тома в единый цикл, отредактировать старые главы или вести свой блог.'
+    },
+    {
+      selector: '#newBookForm',
+      title: '2. Настройки книги, циклы и соавторство',
+      text: 'Укажите название, выберите жанры и стиль, привяжите книгу к циклу кнопкой «+», загрузите обложку или видео-тизер.'
+    },
+    {
+      selector: '.word-toolbar',
+      title: '3. Панель редактора и Импорт файлов',
+      text: 'Форматируйте текст как в Word или нажмите «Импорт (.txt, .docx, .fb2)» — сайт сам разобьёт готовый файл на главы!'
+    },
+    {
+      selector: '#bookWordEditor',
+      title: '4. Рабочий лист с автосохранением',
+      text: 'Пишите текст здесь: черновик сохраняется в памяти браузера каждую секунду, даже если вы случайно закроете вкладку.'
+    }
+  ],
+  library: [
+    {
+      selector: '#libraryTabsBar',
+      title: 'Ваша личная библиотека',
+      text: 'Здесь собраны все уведомления, отложенные на полку книги, подписки на авторов и ваши сообщества.'
+    }
+  ],
+  settings: [
+    {
+      selector: '#settingsTabsBar',
+      title: 'Настройки профиля и оформления',
+      text: 'Во вкладке «Профиль и статусы» можно включить статус «✍️ Автор» (он откроет Студию), а в «Оформлении» — выбрать тему или собрать свою.'
+    }
+  ]
+};
+
+let activeTourSteps = [];
 let mascotTourIndex = 0;
 
-function startMascotTour() {
+function findVisibleTourElement(selectorList) {
+  for (const sel of selectorList.split(',')) {
+    const el = document.querySelector(sel.trim());
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) return el;
+    }
+  }
+  return null;
+}
+
+function startSectionTour(forcedView = null) {
+  const currentView = forcedView || document.body.dataset.view || 'feed';
+  const rawSteps = SECTION_TOURS[currentView] || SECTION_TOURS.feed;
+
+  activeTourSteps = rawSteps.filter((step) => Boolean(findVisibleTourElement(step.selector)));
+
+  if (!activeTourSteps.length) {
+    showMascotBubble('Мяу! На этом экране всё просто и интуитивно — нажимай на кнопки, а если что, спрашивай меня в чате!', [], 6000);
+    return;
+  }
+
   mascotTourIndex = 0;
   hideMascotBubble();
   document.getElementById('mascotChatBox')?.classList.add('hidden');
-  document.getElementById('mascotTourBackdrop')?.classList.remove('hidden');
+  document.getElementById('mascotWidget')?.classList.remove('is-minimized');
+  document.getElementById('catMinimizedBtn')?.classList.add('hidden');
+
+  document.body.classList.add('is-bloom-touring');
   document.getElementById('mascotWidget')?.classList.add('is-touring');
   document.getElementById('mascotTourCard')?.classList.remove('hidden');
-  triggerBloomJump();
+  document.getElementById('bloomSpotlightFrame')?.classList.remove('hidden');
+
   renderMascotTourStep();
 }
 
-function renderMascotTourStep() {
-  const step = MASCOT_TOUR_STEPS[mascotTourIndex];
-  if (!step) return finishMascotTour(false);
-  if (step.view && typeof switchView === 'function') switchView(step.view);
+function startMascotTour() {
+  startSectionTour();
+}
 
-  document.getElementById('mascotTourStepBadge').textContent = `Знакомство • ${mascotTourIndex + 1}/${MASCOT_TOUR_STEPS.length}`;
+function positionSpotlightOnElement(el) {
+  const frame = document.getElementById('bloomSpotlightFrame');
+  if (!frame || !el) return;
+
+  const rect = el.getBoundingClientRect();
+  const pad = 6;
+  frame.style.top = `${Math.max(4, rect.top - pad)}px`;
+  frame.style.left = `${Math.max(4, rect.left - pad)}px`;
+  frame.style.width = `${Math.min(window.innerWidth - 8, rect.width + pad * 2)}px`;
+  frame.style.height = `${Math.min(window.innerHeight - 8, rect.height + pad * 2)}px`;
+}
+
+function renderMascotTourStep() {
+  const step = activeTourSteps[mascotTourIndex];
+  if (!step) return finishMascotTour(false);
+
+  const targetEl = findVisibleTourElement(step.selector);
+  if (targetEl) {
+    targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    positionSpotlightOnElement(targetEl);
+    setTimeout(() => positionSpotlightOnElement(targetEl), 350);
+  }
+
+  document.getElementById('mascotTourStepBadge').textContent = `Гид по экрану • ${mascotTourIndex + 1}/${activeTourSteps.length}`;
   document.getElementById('mascotTourTitle').textContent = step.title;
   document.getElementById('mascotTourText').textContent = step.text;
-  document.getElementById('mascotTourNextBtn').textContent = mascotTourIndex === MASCOT_TOUR_STEPS.length - 1 ? 'Понятно, спасибо! 🐾' : 'Дальше →';
+
+  const prevBtn = document.getElementById('mascotTourPrevBtn');
+  if (prevBtn) prevBtn.style.visibility = mascotTourIndex === 0 ? 'hidden' : 'visible';
+
+  document.getElementById('mascotTourNextBtn').textContent =
+    mascotTourIndex === activeTourSteps.length - 1 ? 'Всё понятно! 🐾' : 'Дальше →';
+
   triggerBloomJump();
+}
+
+function prevMascotTourStep() {
+  if (mascotTourIndex > 0) {
+    mascotTourIndex--;
+    renderMascotTourStep();
+  }
 }
 
 function nextMascotTourStep() {
   mascotTourIndex++;
-  if (mascotTourIndex >= MASCOT_TOUR_STEPS.length) finishMascotTour(false);
+  if (mascotTourIndex >= activeTourSteps.length) finishMascotTour(false);
   else renderMascotTourStep();
 }
 
 function finishMascotTour(wasSkipped) {
   localStorage.setItem('verblume_cat_tour_done', '1');
+  document.body.classList.remove('is-bloom-touring');
   document.getElementById('mascotTourCard')?.classList.add('hidden');
-  document.getElementById('mascotTourBackdrop')?.classList.add('hidden');
+  document.getElementById('bloomSpotlightFrame')?.classList.add('hidden');
   document.getElementById('mascotWidget')?.classList.remove('is-touring');
-  if (typeof switchView === 'function') switchView('feed');
 
-  showMascotBubble(
-    wasSkipped
-      ? 'Хорошо, не буду отвлекать! Я твой помощник Блум — посоветую книгу или помогу с текстом, обращайся когда хочешь, мяу!'
-      : 'Вот и всё! Я твой помощник Блум — посоветую интересную книгу или помогу с текстом. Обращайся когда хочешь, мяу!',
-    [], 7000
-  );
+  if (!wasSkipped) {
+    showMascotBubble(
+      'Мур-р! Теперь ты знаешь, как тут всё устроено. Если перейдёшь в другой раздел и запутаешься — просто нажми «?» над моей головой!',
+      [],
+      6500
+    );
+  }
 }
+
+window.addEventListener('resize', () => {
+  if (document.body.classList.contains('is-bloom-touring') && activeTourSteps[mascotTourIndex]) {
+    const el = findVisibleTourElement(activeTourSteps[mascotTourIndex].selector);
+    if (el) positionSpotlightOnElement(el);
+  }
+});
 
 // === ЧАСТЬ 3: УХОД ЗА КОТИКОМ, ГАРДЕРОБ И ЧАТ С GIGACHAT ===
 function updateBloomCareUI() {

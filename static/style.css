@@ -2282,13 +2282,65 @@ html, body {
   }
 }
 
-/* === 3D-КОТИК БЛУМ === */
-.mascot-tour-backdrop {
+/* === 3D-КОТИК БЛУМ И ПОДСВЕТКА ЗОН (SPOTLIGHT) === */
+.bloom-spotlight-frame {
   position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(2px);
-  z-index: 1190;
+  z-index: 1195;
+  border: 2.5px solid var(--accent);
+  border-radius: 14px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.72), 0 0 28px rgba(230, 119, 0, 0.65);
+  pointer-events: none;
+  transition: top 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+              left 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+              width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+              height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.is-bloom-touring .mascot-widget {
+  display: flex !important;
+  right: 24px !important;
+  bottom: 20px !important;
+  transform: none !important;
+  align-items: flex-end !important;
+  z-index: 1210 !important;
+}
+
+body.is-bloom-touring .mascot-widget .mascot-25d-stage {
+  width: 96px !important;
+  height: 96px !important;
+}
+
+@media (max-width: 768px) {
+  body.is-bloom-touring .mascot-widget {
+    right: 12px !important;
+    bottom: calc(82px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+.mascot-mini-help {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 1.5px solid #ffffff;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 5;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+  transition: transform 0.15s ease;
+}
+
+.mascot-mini-help:hover {
+  transform: scale(1.15);
 }
 
 .mascot-widget {

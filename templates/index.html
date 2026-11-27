@@ -932,21 +932,21 @@
   </div>
 
   <!-- ПЛАВАЮЩИЙ 3D-КОТИК БЛУМ (ГИД, ИИ-ПОМОЩНИК И ПИТОМЕЦ) -->
-  <div id="mascotTourBackdrop" class="mascot-tour-backdrop hidden"></div>
+  <div id="bloomSpotlightFrame" class="bloom-spotlight-frame hidden"></div>
 
   <div id="mascotWidget" class="mascot-widget">
     <div id="mascotTourCard" class="mascot-tour-card hidden">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-        <span class="role-tag" id="mascotTourStepBadge">Знакомство • 1/4</span>
-        <button type="button" class="close-banner" style="font-size: 12px;" onclick="finishMascotTour(true)">Пропустить ✕</button>
+        <span class="role-tag" id="mascotTourStepBadge">Гид по экрану • 1/4</span>
+        <button type="button" class="close-banner" style="font-size: 12px;" onclick="finishMascotTour(true)">Закрыть ✕</button>
       </div>
-      <h4 id="mascotTourTitle" style="margin-bottom: 6px;">Мяу! Я 3D-помощник Блум</h4>
+      <h4 id="mascotTourTitle" style="margin-bottom: 6px;">Мяу! Давай покажу этот раздел</h4>
       <p id="mascotTourText" style="font-size: 13.5px; line-height: 1.5; margin-bottom: 12px;">
-        Добро пожаловать в Verblume! Давай за 15 секунд покажу, где тут всё устроено?
+        Подсвечиваю ключевые кнопки на экране.
       </p>
       <div style="display: flex; justify-content: space-between; gap: 8px;">
-        <button type="button" class="btn secondary" style="padding: 6px 12px; font-size: 12px;" onclick="finishMascotTour(true)">Пропустить</button>
-        <button type="button" class="btn primary" style="padding: 6px 14px; font-size: 12px;" id="mascotTourNextBtn" onclick="nextMascotTourStep()">Поехали →</button>
+        <button type="button" class="btn secondary" style="padding: 6px 12px; font-size: 12px;" id="mascotTourPrevBtn" onclick="prevMascotTourStep()">← Назад</button>
+        <button type="button" class="btn primary" style="padding: 6px 14px; font-size: 12px;" id="mascotTourNextBtn" onclick="nextMascotTourStep()">Дальше →</button>
       </div>
     </div>
 
@@ -1038,6 +1038,7 @@
 
     <!-- 2.5D-КОТИК БЛУМ (АНИМИРОВАННЫЙ ПЕРСОНАЖ) -->
     <div id="cat3dBtn" class="mascot-25d-stage" style="position: relative;" onclick="onMascot3dClick()" title="Нажми, чтобы открыть чат с Блумом">
+      <button type="button" class="mascot-mini-help" title="Что здесь находится? (Подсветить элементы)" onclick="event.stopPropagation(); startSectionTour();">?</button>
       <button type="button" class="mascot-mini-close" title="Свернуть в значок" onclick="event.stopPropagation(); toggleCatMinimized(true);">✕</button>
       <svg id="bloom25dSvg" viewBox="0 0 140 140" width="100%" height="100%" style="overflow: visible;">
         <defs>
@@ -1195,9 +1196,9 @@
     </div>
   </div>
 
-  <script src="{{ url_for('static', filename='state.js', v='26') }}"></script>
-  <script src="{{ url_for('static', filename='feed.js', v='26') }}"></script>
-  <script src="{{ url_for('static', filename='messenger.js', v='26') }}"></script>
-  <script src="{{ url_for('static', filename='app.js', v='26') }}"></script>
+  <script src="{{ url_for('static', filename='state.js', v='29') }}"></script>
+  <script src="{{ url_for('static', filename='feed.js', v='29') }}"></script>
+  <script src="{{ url_for('static', filename='messenger.js', v='29') }}"></script>
+  <script src="{{ url_for('static', filename='app.js', v='29') }}"></script>
 </body>
 </html>

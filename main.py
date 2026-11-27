@@ -218,7 +218,11 @@ def api_change_password():
 def api_init():
     conn = get_db()
     books = [dict(row) for row in conn.execute('''
-        SELECT books.*,
+        SELECT books.id, books.title, books.author, books.coauthor, books.genre, books.color,
+               books.video_file, books.cover_file, books.series_id, books.series_name,
+               books.series_num, books.description, books.teaser,
+               COALESCE((SELECT SUM(chars_count) FROM chapters WHERE chapters.book_id = books.id), 0) AS chars_count,
+               (SELECT COUNT(*) FROM user_likes WHERE item_type = 'book' AND item_id = books.id) AS likes,
                (SELECT COUNT(*) FROM chapters WHERE chapters.book_id = books.id) AS chapters_count,
                (SELECT MAX(id) FROM chapters WHERE chapters.book_id = books.id) AS last_chapter_id
         FROM books
@@ -231,11 +235,16 @@ def api_init():
     group_members = [dict(row) for row in conn.execute('SELECT * FROM group_members').fetchall()]
     subscriptions = [dict(row) for row in conn.execute('SELECT * FROM subscriptions').fetchall()]
     series_list = [dict(row) for row in conn.execute('SELECT * FROM series ORDER BY id DESC').fetchall()]
+    user_likes = [dict(row) for row in conn.execute('SELECT user_name, item_type, item_id FROM user_likes').fetchall()]
     users = [dict(row) for row in conn.execute(
         'SELECT id, username, email, role, warnings, is_banned, ban_reason, avatar_file, statuses, bio FROM users'
     ).fetchall()]
     posts = [dict(row) for row in conn.execute('''
-        SELECT posts.*, books.title AS book_title, books.color AS book_color, groups.name AS group_name
+        SELECT posts.id, posts.user_name, posts.user_role, posts.book_id, posts.group_id,
+               posts.content, posts.created_at,
+               (SELECT COUNT(*) FROM user_likes WHERE item_type = 'post' AND item_id = posts.id) AS likes,
+               (SELECT COUNT(*) FROM post_comments WHERE post_id = posts.id) AS comments_count,
+               books.title AS book_title, books.color AS book_color, groups.name AS group_name
         FROM posts
         LEFT JOIN books ON posts.book_id = books.id
         LEFT JOIN groups ON posts.group_id = groups.id
@@ -245,14 +254,15 @@ def api_init():
     return jsonify({
         'books': books, 'channels': channels, 'genres': genres,
         'posts': posts, 'bans': bans, 'groups': groups,
-        'group_members': group_members, 'subscriptions': subscriptions, 'users': users
+        'group_members': group_members, 'subscriptions': subscriptions,
+        'series': series_list, 'user_likes': user_likes, 'users': users
     })
 @app.route('/api/books', methods=['POST'])
 def api_add_book():
     title = request.form.get('title')
     author = request.form.get('author')
     genre = request.form.get('genre')
-    chars = int(request.form.get('chars_count', 50000))
+    chars = int(request.form.get('chars_count', 0))
     color = request.form.get('color', '#2563eb')
     cover_file = request.form.get('cover_file', '').strip()
     coauthor = request.form.get('coauthor', '').strip()
@@ -313,14 +323,17 @@ def api_add_book():
                 VALUES ('genre', ?, 'Система BookTok', 1, ?, ?, ?)
             ''', (str(genre_row['id']), book_id, f"Новая книга в гильдии ({chars:,} зн.)!".replace(',', ' '), now))
 
+    import re
     chapter_title = request.form.get('chapter_title', 'Глава 1').strip() or 'Глава 1'
     chapter_html = request.form.get('chapter_html', '').strip()
-    if chapter_html:
+    real_ch_chars = len(re.sub(r'<[^>]+>', '', chapter_html).strip()) if chapter_html else 0
+    if real_ch_chars > 0:
         now_full = datetime.now().strftime('%d.%m.%Y %H:%M')
         cur.execute('''
             INSERT INTO chapters (book_id, chapter_num, title, content_html, chars_count, created_at)
             VALUES (?, 1, ?, ?, ?, ?)
-        ''', (book_id, chapter_title, chapter_html, chars, now_full))
+        ''', (book_id, chapter_title, chapter_html, real_ch_chars, now_full))
+        cur.execute('UPDATE books SET chars_count = ? WHERE id = ?', (real_ch_chars, book_id))
 
     conn.commit()
     conn.close()
@@ -441,22 +454,32 @@ def api_manage_post(post_id):
     return jsonify({'status': 'ok'})
 
 
-@app.route('/api/posts/<int:post_id>/comments', methods=['GET', 'POST'])
-def api_post_comments(post_id):
+@app.route('/api/books/<int:book_id>/comments', methods=['GET', 'POST'])
+def api_book_comments(book_id):
     conn = get_db()
     if request.method == 'GET':
         rows = [dict(r) for r in conn.execute(
-            'SELECT * FROM post_comments WHERE post_id = ? ORDER BY id ASC', (post_id,)
+            'SELECT * FROM book_comments WHERE book_id = ? ORDER BY id DESC', (book_id,)
         ).fetchall()]
         conn.close()
         return jsonify({'comments': rows})
 
     data = request.json or {}
-    now = datetime.now().strftime('Сегодня, %H:%M')
+    user_name = data.get('user_name', '').strip()
+    text = data.get('text', '').strip()
+    if not user_name or not text:
+        conn.close()
+        return jsonify({'status': 'error', 'reason': 'Введите текст комментария'}), 400
+
+    now = datetime.now().strftime('%d.%m.%Y %H:%M')
     conn.execute(
-        'INSERT INTO post_comments (post_id, user_name, text, created_at) VALUES (?, ?, ?, ?)',
-        (post_id, data.get('user_name', 'Читатель'), data.get('text', '').strip(), now)
+        'INSERT INTO book_comments (book_id, user_name, text, created_at) VALUES (?, ?, ?, ?)',
+        (book_id, user_name, text, now)
     )
+    book = conn.execute('SELECT title, author FROM books WHERE id = ?', (book_id,)).fetchone()
+    if book:
+        add_notification(conn, book['author'], user_name, f'{user_name} оставил(а) отзыв к книге «{book["title"]}»', 'book', book_id)
+
     conn.commit()
     conn.close()
     return jsonify({'status': 'ok'})
@@ -754,7 +777,11 @@ def api_get_book_page(book_id):
     chapters = [dict(r) for r in conn.execute(
         'SELECT * FROM chapters WHERE book_id = ? ORDER BY chapter_num ASC, id ASC', (book_id,)
     ).fetchall()]
+    real_chars = sum(c['chars_count'] or 0 for c in chapters)
     conn.close()
+
+    book_dict = dict(book)
+    book_dict['chars_count'] = real_chars
 
     if not chapters:
         chapters = [{
@@ -762,10 +789,10 @@ def api_get_book_page(book_id):
             'chapter_num': 1,
             'title': 'Глава 1 (Ознакомительный фрагмент)',
             'content_html': f"<p>{book['teaser']}</p>",
-            'chars_count': book['chars_count']
+            'chars_count': 0
         }]
 
-    return jsonify({'status': 'ok', 'book': dict(book), 'chapters': chapters})
+    return jsonify({'status': 'ok', 'book': book_dict, 'chapters': chapters})
 
 
 @app.route('/api/change_email', methods=['POST'])

@@ -74,7 +74,7 @@ function renderBookCardHTML(b, extraBadge = '') {
           <div style="font-size:13px; font-weight:700; line-height:1.2; margin-bottom:3px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">
             ${b.title}
           </div>
-          <div style="font-size:10.5px; opacity:0.85;">${((b.chars_count || 0) / 1000).toFixed(0)} тыс. зн.</div>
+          <div style="font-size:10.5px; opacity:0.85;">${(b.chars_count || 0).toLocaleString('ru-RU')} зн.</div>
         </div>
       </div>
       <div class="home-book-meta">
@@ -193,6 +193,16 @@ function renderHomeShowcase() {
     renderShelfSection('Недавно обновлённые', 'Книги со свежими главами', updatedBooks, false) +
     renderShelfSection('Крупные романы', 'Для долгого погружения', bigBooks, false);
 }
+function isPostLikedByMe(postId) {
+  const me = getCurrentUser().name;
+  return (appData.user_likes || []).some(l => l.user_name === me && l.item_type === 'post' && Number(l.item_id) === Number(postId));
+}
+
+function isBookLikedByMe(bookId) {
+  const me = getCurrentUser().name;
+  return (appData.user_likes || []).some(l => l.user_name === me && l.item_type === 'book' && Number(l.item_id) === Number(bookId));
+}
+
 
 function renderFeed() {
   renderHomeShowcase();
@@ -257,16 +267,26 @@ function renderFeed() {
         </div>
       ` : ''}
       <div class="post-actions">
-        <button class="btn secondary" style="display:inline-flex; align-items:center; gap:6px;" onclick="likeItem('post', ${post.id})">
+        <button class="btn ${isPostLikedByMe(post.id) ? 'primary' : 'secondary'}" style="display:inline-flex; align-items:center; gap:6px;" onclick="likeItem('post', ${post.id})">
           ${UI_ICONS.heart}
-          <span>${post.likes}</span>
+          <span>${post.likes || 0}</span>
+        </button>
+        <button class="btn secondary" style="display:inline-flex; align-items:center; gap:6px;" onclick="togglePostComments(${post.id})">
+          ${UI_ICONS.comment}
+          <span>${post.comments_count || 0}</span>
         </button>
         ${post.book_id ? `
           <button class="btn secondary" style="display:inline-flex; align-items:center; gap:6px;" onclick="openBookChat(${post.book_id})">
-            ${UI_ICONS.comment}
-            <span>Обсудить</span>
+            <span>В клуб книги</span>
           </button>
         ` : ''}
+      </div>
+      <div id="commentsBox-${post.id}" class="hidden" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-color);">
+        <div id="commentsList-${post.id}" class="stack-form" style="gap: 8px; margin-bottom: 10px;"></div>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="commentInput-${post.id}" placeholder="Написать комментарий...">
+          <button type="button" class="btn primary" onclick="submitPostComment(${post.id})">Отправить</button>
+        </div>
       </div>
     `;
     list.appendChild(el);
@@ -531,14 +551,14 @@ function renderAdminPanel() {
 let currentAuthorSiteName = null;
 let previousViewBeforeAuthor = 'feed';
 
-function openAuthorSite(authorName) {
+function openAuthorSite(authorName, skipHistory = false) {
   if (!authorName) return;
   const activeView = document.querySelector('.view.active');
   if (activeView && activeView.id !== 'view-author') {
     previousViewBeforeAuthor = activeView.id.replace('view-', '');
   }
   currentAuthorSiteName = authorName;
-  switchView('author');
+  switchView('author', skipHistory);
   renderAuthorSite(authorName);
 }
 
@@ -666,7 +686,15 @@ async function submitPostComment(postId) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ user_name: user.name, text })
   });
-  if (res.ok) { input.value = ''; await loadPostComments(postId); }
+  if (res.ok) {
+    input.value = '';
+    await loadAllData();
+    const box = document.getElementById(`commentsBox-${postId}`);
+    if (box) {
+      box.classList.remove('hidden');
+      await loadPostComments(postId);
+    }
+  }
 }
 
 // === СООБЩЕСТВА ПОЛЬЗОВАТЕЛЕЙ И СТРАНИЦЫ ЖАНРОВ ===
@@ -681,9 +709,9 @@ function closeCreateGroupModal() {
   document.getElementById('createGroupModal')?.classList.add('hidden');
 }
 
-function openCommunityPage(type, idOrName) {
+function openCommunityPage(type, idOrName, skipHistory = false) {
   currentCommunity = { type, id: idOrName };
-  switchView('community');
+  switchView('community', skipHistory);
   renderCommunityPage();
 }
 
@@ -1270,25 +1298,91 @@ async function openBookPage(bookId) {
       `;
     })()}
 
-    <!-- Оглавление (список глав для чтения) -->
+    <!-- Оглавление (список глав для чтения со счётчиком символов) -->
     <div class="card">
-      <h3 style="margin-bottom: 12px;">Оглавление (${chapters.length})</h3>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h3 style="margin: 0;">Оглавление (${chapters.length})</h3>
+        <span class="muted-text" style="font-size: 12.5px;">Всего выложено: <strong>${(book.chars_count || 0).toLocaleString('ru-RU')} зн.</strong></span>
+      </div>
       <div class="trending-list" style="margin-top: 0;">
         ${chapters.map((ch, idx) => `
-          <div class="trending-item" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px;" onclick="startReadingChapter(${idx})">
-            <div style="display: flex; align-items: center; gap: 10px;">
+          <div class="trending-item" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; gap: 8px;" onclick="startReadingChapter(${idx})">
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
               <span class="role-tag">Глава ${ch.chapter_num || idx + 1}</span>
               <strong>${ch.title}</strong>
+              <span class="muted-text" style="font-size: 12px;">• ${(ch.chars_count || 0).toLocaleString('ru-RU')} зн.</span>
             </div>
-            <span class="btn primary" style="padding: 4px 12px; font-size: 12px;">Читать →</span>
+            <span class="btn primary" style="padding: 4px 12px; font-size: 12px; white-space: nowrap;">Читать →</span>
           </div>
         `).join('')}
       </div>
     </div>
+
+    <!-- Комментарии и отзывы читателей к книге -->
+    <div class="card">
+      <h3 style="margin-bottom: 12px;">💬 Отзывы и комментарии (<span id="bookCommentsCount">0</span>)</h3>
+      <form id="bookCommentForm" style="display: flex; gap: 8px; margin-bottom: 14px;" onsubmit="submitBookComment(event, ${book.id})">
+        <input type="text" id="bookCommentInput" placeholder="Поделитесь впечатлением о книге..." required>
+        <button type="submit" class="btn primary" style="white-space: nowrap;">Отправить</button>
+      </form>
+      <div id="bookCommentsList" class="stack-form" style="gap: 8px; margin-top: 0;"></div>
+    </div>
   `;
 
   switchView('book-page');
+  loadBookComments(book.id);
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function loadBookComments(bookId) {
+  const listEl = document.getElementById('bookCommentsList');
+  const countEl = document.getElementById('bookCommentsCount');
+  if (!listEl) return;
+
+  try {
+    const res = await fetch(`/api/books/${bookId}/comments`);
+    const data = await res.json();
+    const comments = data.comments || [];
+    if (countEl) countEl.textContent = comments.length;
+
+    if (!comments.length) {
+      listEl.innerHTML = '<div class="muted-text" style="font-size: 13px;">Отзывов пока нет. Оставьте первый комментарий!</div>';
+      return;
+    }
+
+    listEl.innerHTML = comments.map(c => `
+      <div style="background: var(--bg-main); border: 1px solid var(--border-color); padding: 10px 14px; border-radius: 10px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+          <strong style="cursor: pointer; text-decoration: underline dotted;" onclick="openAuthorSite('${c.user_name}')">${c.user_name}</strong>
+          <span class="muted-text" style="font-size: 11.5px;">${c.created_at}</span>
+        </div>
+        <div style="font-size: 13.5px; line-height: 1.5; white-space: pre-line;">${c.text}</div>
+      </div>
+    `).join('');
+  } catch {
+    listEl.innerHTML = '<div class="muted-text">Не удалось загрузить комментарии.</div>';
+  }
+}
+
+async function submitBookComment(event, bookId) {
+  event.preventDefault();
+  if (!requireAuth()) return;
+
+  const input = document.getElementById('bookCommentInput');
+  const text = input?.value.trim();
+  if (!text) return;
+
+  const user = getCurrentUser();
+  const res = await fetch(`/api/books/${bookId}/comments`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ user_name: user.name, text })
+  });
+
+  if (res.ok) {
+    input.value = '';
+    await loadBookComments(bookId);
+  }
 }
 
 function startReadingChapter(chapterIndex) {
