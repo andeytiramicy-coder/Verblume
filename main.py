@@ -454,6 +454,84 @@ def api_manage_post(post_id):
     return jsonify({'status': 'ok'})
 
 
+def get_reactions_for_comments(conn, comment_type, comment_ids):
+    if not comment_ids:
+        return {}
+    placeholders = ','.join('?' for _ in comment_ids)
+    rows = conn.execute(
+        f'SELECT comment_id, user_name, emoji FROM comment_reactions WHERE comment_type = ? AND comment_id IN ({placeholders})',
+        [comment_type, *comment_ids]
+    ).fetchall()
+
+    grouped = {cid: {} for cid in comment_ids}
+    for r in rows:
+        cid = r['comment_id']
+        em = r['emoji']
+        if em not in grouped[cid]:
+            grouped[cid][em] = {'emoji': em, 'count': 0, 'users': []}
+        grouped[cid][em]['count'] += 1
+        grouped[cid][em]['users'].append(r['user_name'])
+
+    return {cid: list(em_map.values()) for cid, em_map in grouped.items()}
+
+
+@app.route('/api/posts/<int:post_id>/comments', methods=['GET', 'POST'])
+def api_post_comments(post_id):
+    conn = get_db()
+    if request.method == 'GET':
+        rows = [dict(r) for r in conn.execute(
+            'SELECT * FROM post_comments WHERE post_id = ? ORDER BY id ASC', (post_id,)
+        ).fetchall()]
+        react_map = get_reactions_for_comments(conn, 'post', [r['id'] for r in rows])
+        for r in rows:
+            r['reactions'] = react_map.get(r['id'], [])
+        conn.close()
+        return jsonify({'comments': rows})
+
+    data = request.json or {}
+    user_name = data.get('user_name', 'Читатель').strip()
+    text = data.get('text', '').strip()
+    if not text:
+        conn.close()
+        return jsonify({'status': 'error', 'reason': 'Пустой комментарий'}), 400
+
+    now = datetime.now().strftime('Сегодня, %H:%M')
+    conn.execute(
+        'INSERT INTO post_comments (post_id, user_name, text, created_at) VALUES (?, ?, ?, ?)',
+        (post_id, user_name, text, now)
+    )
+    conn.commit()
+    conn.close()
+    return jsonify({'status': 'ok'})
+
+
+@app.route('/api/comments/<comment_type>/<int:comment_id>/react', methods=['POST'])
+def api_react_comment(comment_type, comment_id):
+    data = request.json or {}
+    user_name = data.get('user_name', '').strip()
+    emoji = data.get('emoji', '').strip()
+    if not user_name or not emoji or comment_type not in ('book', 'post'):
+        return jsonify({'status': 'error'}), 400
+
+    conn = get_db()
+    existing = conn.execute(
+        'SELECT id FROM comment_reactions WHERE comment_type = ? AND comment_id = ? AND user_name = ? AND emoji = ?',
+        (comment_type, comment_id, user_name, emoji)
+    ).fetchone()
+
+    if existing:
+        conn.execute('DELETE FROM comment_reactions WHERE id = ?', (existing['id'],))
+    else:
+        conn.execute(
+            'INSERT INTO comment_reactions (comment_type, comment_id, user_name, emoji) VALUES (?, ?, ?, ?)',
+            (comment_type, comment_id, user_name, emoji)
+        )
+    conn.commit()
+    react_map = get_reactions_for_comments(conn, comment_type, [comment_id])
+    conn.close()
+    return jsonify({'status': 'ok', 'reactions': react_map.get(comment_id, [])})
+
+
 @app.route('/api/books/<int:book_id>/comments', methods=['GET', 'POST'])
 def api_book_comments(book_id):
     conn = get_db()
@@ -461,6 +539,9 @@ def api_book_comments(book_id):
         rows = [dict(r) for r in conn.execute(
             'SELECT * FROM book_comments WHERE book_id = ? ORDER BY id DESC', (book_id,)
         ).fetchall()]
+        react_map = get_reactions_for_comments(conn, 'book', [r['id'] for r in rows])
+        for r in rows:
+            r['reactions'] = react_map.get(r['id'], [])
         conn.close()
         return jsonify({'comments': rows})
 
@@ -854,7 +935,8 @@ def api_mascot_chat():
         system_prompt = (
             'Ты — дружелюбный 2.5D-котик Блум, гид по книжной соцсети Verblume. '
             'Отвечай тепло, кратко (2–4 предложения) с лёгкими кошачьими интонациями («мяу», «мур-р»). '
-            'Разделы сайта: «Главная лента», «Книжные шортсы», «Мессенджер» (клубы книг и чаты), «Студия» (открывается в «Мой аккаунт» при выборе статуса Автор/Блогер), «Настройки» (5 тем для чтения).\n'
+            'Если пользователь спрашивает, что ты умеешь или как пользоваться сайтом, упомяни, что можешь провести визуальный гид с подсветкой кнопок текущего раздела (кнопка «Гид» в твоём окне или «?» над головой). '
+            'Разделы сайта: «Главная лента» (полки книг с реальным подсчётом знаков, отзывы и летающие смайлики-реакции в комментах), «Книжные шортсы» (внутри есть вкладка «LIVE эфиры» с живым чатом и реакциями), «Мессенджер» (клубы книг и чаты), «Студия» (открывается в Настройках при выборе статуса Автор/Блогер), «Настройки» (6 тем и конструктор своей палитры с авто-контрастом).\n'
             f'Книги на сайте:\n{catalog}'
         )
         user_payload = question

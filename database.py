@@ -190,6 +190,16 @@ def init_db():
             created_at TEXT NOT NULL
         )
     ''')
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS post_comments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            post_id INTEGER NOT NULL,
+            user_name TEXT NOT NULL,
+            text TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        )
+    ''')
+
 
     cur.execute('''
         CREATE TABLE IF NOT EXISTS book_comments (
@@ -202,12 +212,12 @@ def init_db():
     ''')
 
     cur.execute('''
-        CREATE TABLE IF NOT EXISTS post_comments (
+        CREATE TABLE IF NOT EXISTS comment_reactions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            post_id INTEGER NOT NULL,
+            comment_type TEXT NOT NULL,
+            comment_id INTEGER NOT NULL,
             user_name TEXT NOT NULL,
-            text TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            emoji TEXT NOT NULL
         )
     ''')
 

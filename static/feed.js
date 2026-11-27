@@ -1,19 +1,20 @@
 const UI_ICONS = {
-  heart: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`,
-  comment: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>`,
-  book: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>`,
-  bookmark: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>`,
-  bookmarkCheck: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path><polyline points="9 10 11 12 15 8"></polyline></svg>`,
-  trash: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>`,
-  volume: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>`,
-  ban: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>`,
-  user: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`,
-  pen: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"></path><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path></svg>`,
-  video: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>`,
-  search: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>`,
-  palette: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"></circle><circle cx="17.5" cy="10.5" r=".5"></circle><circle cx="8.5" cy="7.5" r=".5"></circle><circle cx="6.5" cy="12.5" r=".5"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path></svg>`,
-  checkFile: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="M9 15l2 2 4-4"></path></svg>`,
-  guild: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`
+  heart: `<svg width="16" height="16" viewBox="0 0 24 24" fill="rgba(244,63,94,0.22)" stroke="#fb7185" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`,
+  comment: `<svg width="16" height="16" viewBox="0 0 24 24" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>`,
+  book: `<svg width="15" height="15" viewBox="0 0 24 24" fill="rgba(245,158,11,0.2)" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>`,
+  bookmark: `<svg width="18" height="18" viewBox="0 0 24 24" fill="rgba(251,191,36,0.15)" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>`,
+  bookmarkCheck: `<svg width="18" height="18" viewBox="0 0 24 24" fill="rgba(16,185,129,0.25)" stroke="#10b981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path><polyline points="9 10 11 12 15 8"></polyline></svg>`,
+  trash: `<svg width="14" height="14" viewBox="0 0 24 24" fill="rgba(239,68,68,0.18)" stroke="#f87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>`,
+  volume: `<svg width="13" height="13" viewBox="0 0 24 24" fill="rgba(167,139,250,0.2)" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>`,
+  ban: `<svg width="14" height="14" viewBox="0 0 24 24" fill="rgba(239,68,68,0.18)" stroke="#f87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>`,
+  user: `<svg width="12" height="12" viewBox="0 0 24 24" fill="rgba(56,189,248,0.2)" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`,
+  pen: `<svg width="12" height="12" viewBox="0 0 24 24" fill="rgba(249,115,22,0.2)" stroke="#fb923c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"></path><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path></svg>`,
+  video: `<svg width="12" height="12" viewBox="0 0 24 24" fill="rgba(167,139,250,0.2)" stroke="#a78bfa" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>`,
+  search: `<svg width="12" height="12" viewBox="0 0 24 24" fill="rgba(16,185,129,0.2)" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>`,
+  palette: `<svg width="12" height="12" viewBox="0 0 24 24" fill="rgba(244,114,182,0.2)" stroke="#f472b6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"></circle><circle cx="17.5" cy="10.5" r=".5"></circle><circle cx="8.5" cy="7.5" r=".5"></circle><circle cx="6.5" cy="12.5" r=".5"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path></svg>`,
+  checkFile: `<svg width="12" height="12" viewBox="0 0 24 24" fill="rgba(52,211,153,0.2)" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="M9 15l2 2 4-4"></path></svg>`,
+  guild: `<svg width="14" height="14" viewBox="0 0 24 24" fill="rgba(250,204,21,0.22)" stroke="#facc15" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`,
+  smilePlus: `<svg width="14" height="14" viewBox="0 0 24 24" fill="rgba(251,191,36,0.22)" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>`
 };
 
 function formatStatusBadge(rawStatus) {
@@ -665,6 +666,81 @@ async function togglePostComments(postId) {
   if (!box.classList.contains('hidden')) await loadPostComments(postId);
 }
 
+const COMMENT_EMOJIS = ['❤️', '🔥', '😂', '😱', '👏', '📚', '🤯', '💔'];
+
+function spawnFlyingEmoji(emoji, event = null) {
+  const el = document.createElement('div');
+  el.className = 'flying-emoji';
+  el.textContent = emoji;
+
+  const x = event?.clientX || (window.innerWidth / 2);
+  const y = event?.clientY || (window.innerHeight - 100);
+  el.style.left = `${x - 14}px`;
+  el.style.top = `${y - 14}px`;
+  el.style.setProperty('--drift-x', `${Math.round((Math.random() - 0.5) * 60)}px`);
+  el.style.setProperty('--drift-x2', `${Math.round((Math.random() - 0.5) * 110)}px`);
+
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1150);
+}
+
+function renderCommentReactionsHTML(commentType, commentId, reactions = []) {
+  const me = getCurrentUser().name;
+  const pillsHtml = (reactions || []).map(r => {
+    const isMine = (r.users || []).includes(me);
+    return `
+      <button type="button" class="reaction-pill ${isMine ? 'active' : ''}"
+              title="${(r.users || []).join(', ')}"
+              onclick="toggleCommentReaction('${commentType}', ${commentId}, '${r.emoji}', event)">
+        <span>${r.emoji}</span>
+        <span>${r.count}</span>
+      </button>
+    `;
+  }).join('');
+
+  return `
+    <div id="reactWrap-${commentType}-${commentId}">
+      <div class="reaction-pills-row">
+        ${pillsHtml}
+        <button type="button" class="reaction-add-btn" onclick="toggleReactionPicker('${commentType}', ${commentId})">+ 😊 Смайлик</button>
+      </div>
+      <div id="reactPicker-${commentType}-${commentId}" class="reaction-quick-bar hidden">
+        ${COMMENT_EMOJIS.map(em => `
+          <button type="button" class="reaction-emoji-choice" onclick="toggleCommentReaction('${commentType}', ${commentId}, '${em}', event)">${em}</button>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function toggleReactionPicker(commentType, commentId) {
+  document.getElementById(`reactPicker-${commentType}-${commentId}`)?.classList.toggle('hidden');
+}
+
+async function toggleCommentReaction(commentType, commentId, emoji, event) {
+  spawnFlyingEmoji(emoji, event);
+  if (!requireAuth()) return;
+
+  const user = getCurrentUser();
+  const res = await fetch(`/api/comments/${commentType}/${commentId}/react`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ user_name: user.name, emoji })
+  });
+
+  if (res.ok) {
+    const data = await res.json();
+    const wrap = document.getElementById(`reactWrap-${commentType}-${commentId}`);
+    if (wrap) {
+      const wasOpen = !document.getElementById(`reactPicker-${commentType}-${commentId}`)?.classList.contains('hidden');
+      wrap.outerHTML = renderCommentReactionsHTML(commentType, commentId, data.reactions || []);
+      if (wasOpen) {
+        document.getElementById(`reactPicker-${commentType}-${commentId}`)?.classList.remove('hidden');
+      }
+    }
+  }
+}
+
 async function loadPostComments(postId) {
   const listEl = document.getElementById(`commentsList-${postId}`);
   if (!listEl) return;
@@ -672,7 +748,16 @@ async function loadPostComments(postId) {
   const data = await res.json();
   listEl.innerHTML = (!data.comments || data.comments.length === 0)
     ? `<div class="muted-text" style="font-size: 12px;">Комментариев пока нет. Будьте первым!</div>`
-    : data.comments.map(c => `<div style="background: var(--bg-hover); padding: 8px 12px; border-radius: 8px; font-size: 13px;"><div style="display:flex; justify-content:space-between; margin-bottom:2px;"><strong>${c.user_name}</strong><span class="muted-text" style="font-size:11px;">${c.created_at}</span></div><div>${c.text}</div></div>`).join('');
+    : data.comments.map(c => `
+        <div style="background: var(--bg-hover); padding: 8px 12px; border-radius: 10px; font-size: 13px;">
+          <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
+            <strong>${c.user_name}</strong>
+            <span class="muted-text" style="font-size:11px;">${c.created_at}</span>
+          </div>
+          <div>${c.text}</div>
+          ${renderCommentReactionsHTML('post', c.id, c.reactions || [])}
+        </div>
+      `).join('');
 }
 
 async function submitPostComment(postId) {
@@ -1357,6 +1442,7 @@ async function loadBookComments(bookId) {
           <span class="muted-text" style="font-size: 11.5px;">${c.created_at}</span>
         </div>
         <div style="font-size: 13.5px; line-height: 1.5; white-space: pre-line;">${c.text}</div>
+        ${renderCommentReactionsHTML('book', c.id, c.reactions || [])}
       </div>
     `).join('');
   } catch {
