@@ -972,7 +972,91 @@ def api_mascot_chat():
             'status': 'ok',
             'reply': f'Мяу, ошибка GigaChat: {str(e)}'
         })
+@app.route('/api/ai_assemble_scene', methods=['POST'])
+def api_ai_assemble_scene():
+    import re
+    data = request.json or {}
+    raw_notes = data.get('notes', '').strip()
+    book_id = int(data.get('book_id') or 0)
+    book_title = data.get('book_title', '').strip()
+    book_desc = data.get('book_desc', '').strip()
+    writing_style = data.get('style', '').strip()
 
+    if not raw_notes:
+        return jsonify({'status': 'error', 'reason': 'Сначала надиктуйте или напишите черновые заметки сцены'}), 400
+
+    raw_key = os.environ.get('GIGACHAT_AUTH_KEY', '').strip()
+    auth_key = raw_key[6:].strip() if raw_key.lower().startswith('basic ') else raw_key
+    if not auth_key:
+        return jsonify({'status': 'error', 'reason': 'Не задан ключ GIGACHAT_AUTH_KEY на сервере'}), 400
+
+    # Подтягиваем память о книге из базы (описание + последние главы с именами героев и лором)
+    memory_blocks = []
+    if book_id > 0:
+        conn = get_db()
+        b_row = conn.execute('SELECT title, genre, description FROM books WHERE id = ?', (book_id,)).fetchone()
+        if b_row:
+            memory_blocks.append(f"Название книги: «{b_row['title']}» ({b_row['genre']}). Аннотация: {b_row['description']}")
+        prev_chapters = conn.execute(
+            'SELECT chapter_num, title, content_html FROM chapters WHERE book_id = ? ORDER BY chapter_num DESC LIMIT 2',
+            (book_id,)
+        ).fetchall()
+        conn.close()
+
+        for ch in reversed(prev_chapters):
+            clean_ch = re.sub(r'<[^>]+>', ' ', ch['content_html'] or '')
+            clean_ch = re.sub(r'\s+', ' ', clean_ch).strip()
+            if clean_ch:
+                memory_blocks.append(f"Предыдущий текст ({ch['title']}): ...{clean_ch[-2200:]}")
+    else:
+        if book_title:
+            memory_blocks.append(f"Название новой книги: «{book_title}»")
+        if book_desc:
+            memory_blocks.append(f"Задумка/аннотация: {book_desc}")
+
+    if writing_style:
+        memory_blocks.append(f"Стиль автора: {writing_style}")
+
+    book_memory_text = '\n'.join(memory_blocks) if memory_blocks else 'Контекст книги пока не заполнен.'
+
+    system_prompt = (
+        'Ты — личный литературный ИИ-помощник писателя на платформе Verblume (не соавтор, а аккуратный редактор-ассистент). '
+        'Автор надиктовал в офлайне сбивчивые идеи, диалоги или план сцены. '
+        'Твоя задача: опираясь на ПАМЯТЬ О КНИГЕ (имена персонажей, локации, прошлые события и стиль), '
+        'убрать слова-паразиты, выстроить логику событий и превратить эти заметки в связный, красивый художественный текст главы. '
+        'Не придумывай противоречий с прошлыми главами. Верни только готовый художественный текст, разбитый на абзацы, без своих комментариев.'
+    )
+
+    user_prompt = f"=== ПАМЯТЬ О КНИГЕ ===\n{book_memory_text}\n\n=== НАДИКТОВАННЫЕ ЗАМЕТКИ АВТОРА ===\n{raw_notes[-4000:]}"
+
+    try:
+        access_token = get_gigachat_token(auth_key)
+        ctx = ssl._create_unverified_context()
+        payload = json.dumps({
+            'model': os.environ.get('GIGACHAT_MODEL', 'GigaChat').strip(),
+            'messages': [
+                {'role': 'system', 'content': system_prompt},
+                {'role': 'user', 'content': user_prompt}
+            ],
+            'temperature': 0.72
+        }).encode('utf-8')
+
+        chat_url = 'https://' + 'gigachat.devices.sberbank.ru' + '/api/v1/chat/completions'
+        req = urllib.request.Request(
+            chat_url,
+            data=payload,
+            headers={
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'Authorization': f'Bearer {access_token}'
+            }
+        )
+        with urllib.request.urlopen(req, context=ctx, timeout=45) as resp:
+            result = json.loads(resp.read().decode('utf-8'))
+            assembled = result['choices'].pop(0)['message']['content'].strip()
+            return jsonify({'status': 'ok', 'text': assembled})
+    except Exception as e:
+        return jsonify({'status': 'error', 'reason': f'Ошибка ИИ-сборки: {str(e)}'}), 502
 
 @app.route('/api/generate_cover', methods=['POST'])
 def api_generate_cover():

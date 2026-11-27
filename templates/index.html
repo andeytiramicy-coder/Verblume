@@ -775,8 +775,8 @@
 
               <div class="toolbar-divider"></div>
 
-              <input type="file" id="importBookFileInput" accept=".txt,.docx,.fb2,.zip" class="hidden" onchange="handleBookFileImport(this)">
-              <button type="button" class="tool-btn" style="border-color: var(--accent); color: var(--accent); font-weight: 600;" onclick="document.getElementById('importBookFileInput').click()">📂 Импорт (.txt, .docx, .fb2)</button>
+              <button type="button" id="studioMicBtn" class="tool-btn ai-tool-btn" title="Надиктовать мысли или сцену (работает и без интернета)" onclick="toggleVoiceInput('bookWordEditor', 'studioMicBtn', false)">🎤 Диктовка</button>
+              <button type="button" id="aiAssembleBtn" class="tool-btn ai-tool-btn" title="ИИ-помощник соберёт из надиктованных заметок красивую сцену с учётом сюжета книги" onclick="assembleSceneWithBookMemory()">✨ Собрать сцену</button>
 
               <button type="button" class="tool-btn" title="Очистить черновик" onclick="clearEditorDraft()" style="margin-left: auto; color: #ef4444;">🗑️</button>
             </div>
@@ -1092,6 +1092,7 @@
           <button type="button" onclick="askMascotQuick('Как сменить тему оформления?')">Темы</button>
         </div>
         <form id="mascotForm" class="mascot-input-row">
+          <button type="button" id="mascotMicBtn" class="tool-btn" style="padding: 8px 10px;" title="Голосовой ввод" onclick="toggleVoiceInput('mascotInput', 'mascotMicBtn', true)">🎤</button>
           <input type="text" id="mascotInput" placeholder="Спроси котика о сайте или книгах..." autocomplete="off" required>
           <button type="submit" class="btn primary" style="padding: 8px 12px;">→</button>
         </form>
@@ -1302,8 +1303,9 @@
   <script src="{{ url_for('static', filename='messenger.js', v='35') }}"></script>
   <script src="{{ url_for('static', filename='studio_editor.js', v='35') }}"></script>
   <script src="{{ url_for('static', filename='studio_manage.js', v='35') }}"></script>
-  <script src="{{ url_for('static', filename='bloom.js', v='35') }}"></script>
-  <script src="{{ url_for('static', filename='live.js', v='35') }}"></script>
-  <script src="{{ url_for('static', filename='app.js', v='35') }}"></script>
+  <script src="{{ url_for('static', filename='bloom.js', v='39') }}"></script>
+  <script src="{{ url_for('static', filename='live.js', v='39') }}"></script>
+  <script src="{{ url_for('static', filename='voice_ai.js', v='39') }}"></script>
+  <script src="{{ url_for('static', filename='app.js', v='39') }}"></script>
 </body>
 </html>
