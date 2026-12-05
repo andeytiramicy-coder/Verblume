@@ -1,0 +1,123 @@
+// === УПРАВЛЕНИЕ ТЕМАМИ И УМНОЙ ПАЛИТРОЙ С АВТО-КОНТРАСТОМ ===
+const SMART_VARS = [
+  '--bg-main', '--bg-card', '--bg-hover', '--border-color',
+  '--text-main', '--text-muted', '--accent', '--accent-hover',
+  '--accent-soft', '--accent-text', '--on-accent', '--badge-bg'
+];
+let smartBaseMode = 'dark';
+
+function hexToRgb(hex) {
+  const num = parseInt(hex.replace('#', ''), 16);
+  return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+}
+
+function mixHex(hex1, hex2, weight) {
+  const c1 = hexToRgb(hex1), c2 = hexToRgb(hex2);
+  const r = Math.round(c1.r * (1 - weight) + c2.r * weight);
+  const g = Math.round(c1.g * (1 - weight) + c2.g * weight);
+  const b = Math.round(c1.b * (1 - weight) + c2.b * weight);
+  return `#${[r, g, b].map(x => x.toString(16).padStart(2, '0')).join('')}`;
+}
+
+function setCustomBaseMode(base) {
+  smartBaseMode = base;
+  document.getElementById('customBaseDarkBtn')?.classList.toggle('active', base === 'dark');
+  document.getElementById('customBaseLightBtn')?.classList.toggle('active', base === 'light');
+  applySmartPalette();
+}
+
+function pickSmartAccent(hexColor) {
+  const input = document.getElementById('smartAccentColor');
+  if (input) input.value = hexColor;
+  applySmartPalette();
+}
+
+function applySmartPalette(savedCfg = null) {
+  const cfg = savedCfg || {
+    base: smartBaseMode,
+    accent: document.getElementById('smartAccentColor')?.value || '#e67700'
+  };
+  smartBaseMode = cfg.base;
+  document.getElementById('customBaseDarkBtn')?.classList.toggle('active', cfg.base === 'dark');
+  document.getElementById('customBaseLightBtn')?.classList.toggle('active', cfg.base === 'light');
+  if (document.getElementById('smartAccentColor')) document.getElementById('smartAccentColor').value = cfg.accent;
+
+  const isDark = cfg.base === 'dark';
+
+  const relLum = (hex) => {
+    const { r, g, b } = hexToRgb(hex);
+    const ch = [r, g, b].map(v => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * ch + 0.7152 * ch + 0.0722 * ch;
+  };
+  const contrastRatio = (c1, c2) => {
+    const l1 = relLum(c1), l2 = relLum(c2);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  };
+
+  let safeAccent = cfg.accent;
+  let bgCard = isDark ? mixHex('#161920', safeAccent, 0.09) : '#ffffff';
+
+  let guard = 0;
+  while (contrastRatio(safeAccent, bgCard) < 3.2 && guard < 18) {
+    safeAccent = isDark ? mixHex(safeAccent, '#ffffff', 0.12) : mixHex(safeAccent, '#0f172a', 0.12);
+    bgCard = isDark ? mixHex('#161920', safeAccent, 0.09) : '#ffffff';
+    guard++;
+  }
+
+  const onAccent = contrastRatio(safeAccent, '#ffffff') >= contrastRatio(safeAccent, '#0f172a')
+    ? '#ffffff'
+    : '#0f172a';
+
+  const bgMain = isDark ? mixHex('#0d0f12', safeAccent, 0.06) : mixHex('#f8fafc', safeAccent, 0.05);
+  const bgHover = isDark ? mixHex('#1e222b', safeAccent, 0.13) : mixHex('#f1f5f9', safeAccent, 0.08);
+  const border = isDark ? mixHex('#2a2f3a', safeAccent, 0.25) : mixHex('#cbd5e1', safeAccent, 0.28);
+
+  const root = document.documentElement;
+  root.setAttribute('data-theme', 'custom');
+  root.style.setProperty('--bg-main', bgMain);
+  root.style.setProperty('--bg-card', bgCard);
+  root.style.setProperty('--bg-hover', bgHover);
+  root.style.setProperty('--border-color', border);
+  root.style.setProperty('--text-main', isDark ? '#f8fafc' : '#0f172a');
+  root.style.setProperty('--text-muted', isDark ? '#94a3b8' : '#475569');
+  root.style.setProperty('--accent', safeAccent);
+  root.style.setProperty('--accent-hover', mixHex(safeAccent, onAccent, 0.15));
+  root.style.setProperty('--accent-soft', `${safeAccent}24`);
+  root.style.setProperty('--on-accent', onAccent);
+  root.style.setProperty('--badge-bg', safeAccent);
+
+  const sw = document.getElementById('customThemeSwatch');
+  if (sw) sw.style.background = `linear-gradient(135deg, ${bgCard} 50%, ${safeAccent} 50%)`;
+
+  localStorage.setItem('verblume_custom_theme', JSON.stringify(cfg));
+  localStorage.setItem('verblume_theme', 'custom');
+  document.querySelectorAll('.theme-preset-card').forEach(card => {
+    card.classList.toggle('active', card.dataset.themeBtn === 'custom');
+  });
+}
+
+function setAppTheme(themeName) {
+  if (themeName === 'custom') {
+    const savedCustom = JSON.parse(localStorage.getItem('verblume_custom_theme') || 'null');
+    applySmartPalette(savedCustom);
+    return;
+  }
+  SMART_VARS.forEach(v => document.documentElement.style.removeProperty(v));
+  if (themeName === 'default') {
+    document.documentElement.removeAttribute('data-theme');
+  } else {
+    document.documentElement.setAttribute('data-theme', themeName);
+  }
+  localStorage.setItem('verblume_theme', themeName);
+  document.querySelectorAll('.theme-preset-card').forEach(card => {
+    card.classList.toggle('active', card.dataset.themeBtn === themeName);
+  });
+}
+
+(function initSavedTheme() {
+  const saved = localStorage.getItem('verblume_theme') || 'default';
+  setAppTheme(saved);
+})();

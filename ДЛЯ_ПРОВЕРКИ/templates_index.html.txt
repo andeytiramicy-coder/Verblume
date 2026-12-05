@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#e67700">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Verblume — Книжная соцсеть и мессенджер</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e67700'/%3E%3Cpath d='M16 23c-3.5-2.5-7-3-9-3V10c2 0 5.5.5 9 3 3.5-2.5 7-3 9-3v10c-2 0-5.5.5-9 3z' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M16 13V7M16 10c1.5-2 4-2.5 4-2.5s-.5 2.5-2.5 3.5M16 10c-1.5-2-4-2.5-4-2.5s.5 2.5 2.5 3.5' stroke='white' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='27') }}">
+</head>
+<body>
+
+  <div class="app-layout">
+       <!-- 1. ЛЕВОЕ МЕНЮ -->
+    <aside class="sidebar">
+      <div class="brand">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; display: block;">
+          <path d="M12 21c-3.5-2.5-7.5-3-10-3V6c2.5 0 6.5.5 10 3 3.5-2.5 7.5-3 10-3v12c-2.5 0-6.5.5-10 3z"></path>
+          <path d="M12 9V3"></path>
+          <path d="M12 6.5c2-2.2 5-2.5 5-2.5s-.3 3-2.5 4.2"></path>
+          <path d="M12 6.5c-2-2.2-5-2.5-5-2.5s.3 3 2.5 4.2"></path>
+        </svg>
+        <span>Verblume</span>
+      </div>
+
+      <!-- Поисковая строка в шапке для мобильной версии -->
+      <div class="mobile-header-search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" style="flex-shrink: 0;">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="mobileHeaderSearchInput" placeholder="Поиск книг, авторов...">
+      </div>
+
+      <!-- Блок профиля / Входа -->
+      <div class="user-switcher" id="userProfileBox">
+        <div id="guestBox" onclick="openAuthModal()" style="cursor: pointer; width: 100%;" title="Нажмите, чтобы войти">
+          <div class="avatar-circle" style="background: var(--bg-hover); color: var(--text-muted); border: 1px solid var(--border-color);">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          </div>
+          <div class="guest-mini-label">Гость</div>
+          <div class="user-label">Режим предпросмотра (Гость)</div>
+          <button class="btn primary" style="width: 100%;" onclick="event.stopPropagation(); openAuthModal()">Войти / Регистрация</button>
+        </div>
+
+        <div id="loggedUserBox" class="hidden" onclick="switchView('settings')" style="cursor: pointer; width: 100%;" title="Открыть Настройки и мой аккаунт">
+          <div class="avatar-circle" id="userAvatar">?</div>
+          <div class="user-label" id="loggedUserRole">Читатель</div>
+          <strong id="loggedUserName" style="display: block; margin-bottom: 8px; font-size: 14px;"></strong>
+          <button class="btn secondary" style="width: 100%;" onclick="event.stopPropagation(); logoutUser()">Выйти</button>
+        </div>
+      </div>
+
+      <nav class="side-nav">
+        <button class="nav-item active" data-view="feed">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+          <span>Главная лента</span>
+        </button>
+
+        <button class="nav-item" data-view="shorts">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <span>Книжные шортсы</span>
+        </button>
+
+        <button class="nav-item hidden" id="messengerNavBtn" data-view="messenger" style="display: none;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span>Мессенджер</span>
+          <span class="badge hidden" id="unreadBadge">0</span>
+        </button>
+
+        <button class="nav-item hidden" id="libraryNavBtn" data-view="library" style="display: none;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+          <span>Библиотека</span>
+          <span class="badge hidden" id="notifUnreadBadge">0</span>
+        </button>
+
+        <button class="nav-item hidden" id="studioNavBtn" data-view="more" style="display: none;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="1"></circle>
+            <circle cx="19" cy="12" r="1"></circle>
+            <circle cx="5" cy="12" r="1"></circle>
+          </svg>
+          <span>Студия</span>
+        </button>
+
+        <button class="nav-item" data-view="settings">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>Настройки</span>
+        </button>
+      </nav>
+    </aside>
+
+    <!-- 2. ЦЕНТРАЛЬНАЯ ОБЛАСТЬ -->
+    <main class="main-area">
+      <section id="view-settings" class="view">
+        <!-- Компактная панель вкладок настроек -->
+        <div class="feed-filter-tabs" id="settingsTabsBar" style="margin-bottom: 14px;">
+          <button type="button" class="feed-tab active" data-stab="profile" id="stabBtn-profile" onclick="switchSettingsTab('profile')">Профиль и статусы</button>
+          <button type="button" class="feed-tab" data-stab="theme" id="stabBtn-theme" onclick="switchSettingsTab('theme')">Оформление</button>
+          <button type="button" class="feed-tab" data-stab="security" id="stabBtn-security" onclick="switchSettingsTab('security')">Безопасность</button>
+          <button type="button" class="feed-tab" data-stab="bloom" id="stabBtn-bloom" onclick="switchSettingsTab('bloom')">Помощник Блум</button>
+          <button type="button" class="feed-tab hidden" data-stab="admin" id="stabBtn-admin" onclick="switchSettingsTab('admin')" style="color: #f87171;">Админка</button>
+        </div>
+
+        <!-- ВКЛАДКА 1: ПРОФИЛЬ И СТАТУСЫ -->
+        <div id="settingsPanel-profile" class="settings-tab-panel">
+          <div id="settingsAccountWrapper" class="hidden">
+            <div class="card account-hero-card">
+              <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+                <div class="avatar-circle" id="accountBigAvatar" style="width: 64px; height: 64px; font-size: 24px; margin: 0;">?</div>
+                <div style="flex: 1; min-width: 160px;">
+                  <h2 id="accountDisplayName" style="margin: 0;">Гость</h2>
+                  <div class="muted-text" id="accountDisplayEmail">Войдите в аккаунт</div>
+                  <div id="accountActiveBadges" style="display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px;"></div>
+                </div>
+                <button type="button" class="btn danger" style="padding: 8px 14px; font-size: 12px;" onclick="logoutUser()">Выйти</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Статусы аккаунта и описание</h3>
+              <div class="status-selector-grid" id="statusSelectorGrid">
+                <label class="status-option-card">
+                  <input type="checkbox" value="👤 Читатель" checked>
+                  <div>
+                    <strong>👤 Читатель</strong>
+                    <div class="muted-text" style="font-size: 11px;">Чтение книг, клубы и сообщества</div>
+                  </div>
+                </label>
+
+                <label class="status-option-card">
+                  <input type="checkbox" value="✍️ Автор">
+                  <div>
+                    <strong>✍️ Автор</strong>
+                    <div class="muted-text" style="font-size: 11px;">Открывает Студию и публикацию книг</div>
+                  </div>
+                </label>
+
+                <label class="status-option-card">
+                  <input type="checkbox" value="🎬 Книжный блогер">
+                  <div>
+                    <strong>🎬 Книжный блогер</strong>
+                    <div class="muted-text" style="font-size: 11px;">Плашка обзорщика в ленте</div>
+                  </div>
+                </label>
+
+                <label class="status-option-card">
+                  <input type="checkbox" value="🧐 Критик">
+                  <div>
+                    <strong>🧐 Критик</strong>
+                    <div class="muted-text" style="font-size: 11px;">Значок рецензента в постах</div>
+                  </div>
+                </label>
+
+                <label class="status-option-card">
+                  <input type="checkbox" value="🎨 Иллюстратор / Комиксист">
+                  <div>
+                    <strong>🎨 Иллюстратор / Комиксист</strong>
+                    <div class="muted-text" style="font-size: 11px;">Студия для комиксов и манги</div>
+                  </div>
+                </label>
+
+                <label class="status-option-card">
+                  <input type="checkbox" value="📝 Бета-ридер">
+                  <div>
+                    <strong>📝 Бета-ридер</strong>
+                    <div class="muted-text" style="font-size: 11px;">Помощь авторам с вычиткой</div>
+                  </div>
+                </label>
+              </div>
+
+              <div style="margin-top: 12px;">
+                <textarea id="accountBioInput" rows="2" placeholder="О себе (видно при наведении на профиль)..."></textarea>
+              </div>
+
+              <button type="button" class="btn primary" onclick="saveAccountStatuses()" style="margin-top: 10px;">
+                Сохранить статусы и описание
+              </button>
+            </div>
+
+            <div class="card">
+              <h3>Аватарка и никнейм</h3>
+              <form id="updateProfileForm" class="stack-form">
+                <input type="text" id="newUsernameInput" placeholder="Новый никнейм (если хотите сменить)">
+                <label class="muted-text">Фотография аватарки (.jpg, .png):
+                  <input type="file" id="newAvatarInput" accept="image/*" style="margin-top: 4px;">
+                </label>
+                <button type="submit" class="btn primary">Обновить профиль</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- ВКЛАДКА 2: ОФОРМЛЕНИЕ И ТЕМЫ -->
+        <div id="settingsPanel-theme" class="settings-tab-panel hidden">
+          <div class="card">
+            <h3>Оформление и темы сайта</h3>
+            <div class="theme-presets-grid" style="margin-bottom: 14px;">
+              <button type="button" class="theme-preset-card" data-theme-btn="default" onclick="setAppTheme('default')">
+                <span class="theme-swatch" style="background: linear-gradient(135deg, #161413 50%, #d97706 50%);"></span>
+                <div>
+                  <strong>Тёмная тема</strong>
+                  <div class="muted-text" style="font-size: 11px;">Ночной режим</div>
+                </div>
+              </button>
+
+              <button type="button" class="theme-preset-card" data-theme-btn="wagtail" onclick="setAppTheme('wagtail')">
+                <span class="theme-swatch" style="background: linear-gradient(135deg, #f8fafc 50%, #2563eb 50%);"></span>
+                <div>
+                  <strong>Светлая тема</strong>
+                  <div class="muted-text" style="font-size: 11px;">Дневной режим</div>
+                </div>
+              </button>
+
+              <button type="button" class="theme-preset-card" data-theme-btn="accessible" onclick="setAppTheme('accessible')">
+                <span class="theme-swatch" style="background: linear-gradient(135deg, #ffffff 50%, #000000 50%); border: 2px solid #000;"></span>
+                <div>
+                  <strong>Для слабовидящих</strong>
+                  <div class="muted-text" style="font-size: 11px;">Крупный шрифт и контраст</div>
+                </div>
+              </button>
+
+              <button type="button" class="theme-preset-card" data-theme-btn="parchment" onclick="setAppTheme('parchment')">
+                <span class="theme-swatch" style="background: linear-gradient(135deg, #f4ecd8 50%, #b45309 50%);"></span>
+                <div>
+                  <strong>Тёплый пергамент</strong>
+                  <div class="muted-text" style="font-size: 11px;">Бумага для книг</div>
+                </div>
+              </button>
+
+              <button type="button" class="theme-preset-card" data-theme-btn="academia" onclick="setAppTheme('academia')">
+                <span class="theme-swatch" style="background: linear-gradient(135deg, #0f1714 50%, #10b981 50%);"></span>
+                <div>
+                  <strong>Dark Academia</strong>
+                  <div class="muted-text" style="font-size: 11px;">Хвойный и изумруд</div>
+                </div>
+              </button>
+
+              <button type="button" class="theme-preset-card" data-theme-btn="custom" onclick="setAppTheme('custom')">
+                <span class="theme-swatch" id="customThemeSwatch" style="background: linear-gradient(135deg, #16181d 50%, #e67700 50%);"></span>
+                <div>
+                  <strong>Своя палитра</strong>
+                  <div class="muted-text" style="font-size: 11px;">Настраивается ниже</div>
+                </div>
+              </button>
+            </div>
+
+            <div style="background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 14px; padding: 12px;">
+              <h4 style="margin-bottom: 8px;">Умный подбор своей палитры</h4>
+              <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px;">
+                <div class="auth-tabs" style="margin-bottom: 0; width: 210px;">
+                  <button type="button" class="chat-tab active" id="customBaseDarkBtn" onclick="setCustomBaseMode('dark')">Тёмная основа</button>
+                  <button type="button" class="chat-tab" id="customBaseLightBtn" onclick="setCustomBaseMode('light')">Светлая основа</button>
+                </div>
+
+                <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;">
+                  <span>Главный цвет:</span>
+                  <input type="color" id="smartAccentColor" value="#e67700" oninput="applySmartPalette()" style="width: 44px; height: 34px; padding: 2px; cursor: pointer;">
+                </label>
+              </div>
+
+              <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                <span class="muted-text" style="font-size: 12px;">Быстрые цвета:</span>
+                <button type="button" onclick="pickSmartAccent('#e67700')" style="width:24px;height:24px;border-radius:50%;background:#e67700;border:2px solid #fff;cursor:pointer;"></button>
+                <button type="button" onclick="pickSmartAccent('#2563eb')" style="width:24px;height:24px;border-radius:50%;background:#2563eb;border:2px solid #fff;cursor:pointer;"></button>
+                <button type="button" onclick="pickSmartAccent('#059669')" style="width:24px;height:24px;border-radius:50%;background:#059669;border:2px solid #fff;cursor:pointer;"></button>
+                <button type="button" onclick="pickSmartAccent('#7c3aed')" style="width:24px;height:24px;border-radius:50%;background:#7c3aed;border:2px solid #fff;cursor:pointer;"></button>
+                <button type="button" onclick="pickSmartAccent('#db2777')" style="width:24px;height:24px;border-radius:50%;background:#db2777;border:2px solid #fff;cursor:pointer;"></button>
+                <button type="button" onclick="pickSmartAccent('#0891b2')" style="width:24px;height:24px;border-radius:50%;background:#0891b2;border:2px solid #fff;cursor:pointer;"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ВКЛАДКА 3: БЕЗОПАСНОСТЬ -->
+        <div id="settingsPanel-security" class="settings-tab-panel hidden">
+          <div class="more-grid">
+            <div class="card">
+              <h3>Смена пароля</h3>
+              <form id="changePasswordForm" class="stack-form">
+                <input type="password" id="oldPassInput" placeholder="Текущий пароль" required>
+                <input type="password" id="newPassInput" placeholder="Новый надёжный пароль" required>
+                <button type="submit" class="btn secondary">Изменить пароль</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3>Смена почты</h3>
+              <form id="changeEmailForm" class="stack-form">
+                <input type="email" id="newEmailInput" placeholder="Новая почта (example@mail.ru)" required>
+                <button type="submit" class="btn primary">Сохранить новую почту</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- ВКЛАДКА 4: ПОМОЩНИК БЛУМ -->
+        <div id="settingsPanel-bloom" class="settings-tab-panel hidden">
+          <div class="card">
+            <h3>Настройки помощника Блума</h3>
+            <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+              <label class="status-option-card" style="align-items: center;">
+                <input type="checkbox" id="settingCatSilent" onchange="updateCatSettings()">
+                <div>
+                  <strong>Тихий режим (не всплывать самому)</strong>
+                  <div class="muted-text" style="font-size: 11.5px;">Отвечает только когда вы сами на него нажмёте</div>
+                </div>
+              </label>
+
+              <label class="status-option-card" style="align-items: center;">
+                <input type="checkbox" id="settingCatHidden" onchange="updateCatSettings()">
+                <div>
+                  <strong>Полностью убрать помощника с сайта</strong>
+                  <div class="muted-text" style="font-size: 11.5px;">Скрыть котика со всех страниц (вернуть можно здесь)</div>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- ВКЛАДКА 5: АДМИНКА -->
+        <div id="settingsPanel-admin" class="settings-tab-panel hidden">
+          <div class="card hidden" id="settingsAdminWrapper" style="border-color: rgba(239, 68, 68, 0.45);">
+            <h3 style="color: #f87171;">Панель Администратора (Создателя)</h3>
+            <p class="muted-text">Управление пользователями, предупреждениями модератора и глобальными банами:</p>
+            <div id="adminUsersList" style="margin-top: 14px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ЭКРАН БИБЛИОТЕКИ (УВЕДОМЛЕНИЯ + ПОДПИСКИ НА КНИГИ, АВТОРОВ И СООБЩЕСТВА) -->
+      <section id="view-library" class="view">
+        <div class="feed-filter-tabs" id="libraryTabsBar" style="margin-bottom: 14px;">
+          <button type="button" class="feed-tab active" data-ltab="notifs" id="ltabBtn-notifs" onclick="switchLibraryTab('notifs')">Уведомления</button>
+          <button type="button" class="feed-tab" data-ltab="books" id="ltabBtn-books" onclick="switchLibraryTab('books')">Книги (Полка)</button>
+          <button type="button" class="feed-tab" data-ltab="authors" id="ltabBtn-authors" onclick="switchLibraryTab('authors')">Авторы</button>
+          <button type="button" class="feed-tab" data-ltab="communities" id="ltabBtn-communities" onclick="switchLibraryTab('communities')">Сообщества и жанры</button>
+        </div>
+
+        <!-- Вкладка 1: Уведомления -->
+        <div id="libraryPanel-notifs" class="library-tab-panel">
+          <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+              <h3 style="margin: 0;">Центр уведомлений</h3>
+              <button type="button" class="btn secondary" style="padding: 4px 10px; font-size: 12px;" onclick="markLibraryNotifsRead()">Прочитать все</button>
+            </div>
+            <div id="libraryNotifList" class="trending-list" style="margin-top: 0;"></div>
+          </div>
+        </div>
+
+        <!-- Вкладка 2: Книги на полке -->
+        <div id="libraryPanel-books" class="library-tab-panel hidden">
+          <div class="card">
+            <h3 style="margin-bottom: 10px;">Мои книги (Полка и отслеживаемые)</h3>
+            <div id="libraryBooksList" class="trending-list" style="margin-top: 0;"></div>
+          </div>
+        </div>
+
+        <!-- Вкладка 3: Подписки на авторов -->
+        <div id="libraryPanel-authors" class="library-tab-panel hidden">
+          <div class="card">
+            <h3 style="margin-bottom: 10px;">Авторы, на которых вы подписаны</h3>
+            <div id="libraryAuthorsList" class="trending-list" style="margin-top: 0;"></div>
+          </div>
+        </div>
+
+        <!-- Вкладка 4: Группы и жанровые сообщества -->
+        <div id="libraryPanel-communities" class="library-tab-panel hidden">
+          <div class="card">
+            <h3 style="margin-bottom: 10px;">Ваши группы и жанровые сообщества</h3>
+            <div id="libraryCommunitiesList" class="trending-list" style="margin-top: 0;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ЭКРАН 1: ГЛАВНАЯ СТРАНИЦА (ВИТРИНА КНИГ + ЛЕНТА) -->
+      <section id="view-feed" class="view active">
+        <!-- 1. Поисковая строка -->
+        <div class="top-search-bar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="globalSearchInput" placeholder="Поиск книг по названию, жанру, автору или цитатам...">
+        </div>
+
+        <!-- 2. Выбор категории жанра (сразу показывает книги жанра) -->
+        <div id="homeGenrePills" class="home-genre-pills"></div>
+
+        <!-- 3. Горизонтальные книжные полки (Топы, Новинки, Обновлённые, Крупные) -->
+        <div id="homeBookSections"></div>
+
+        <!-- 4. Разделитель и социальная лента ниже -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin: 22px 0 10px; padding: 0 2px;">
+          <h3 style="margin: 0;">Лента обсуждений и блогов</h3>
+        </div>
+
+        <form id="newPostForm" class="card post-creator is-collapsed">
+          <div class="post-creator-trigger" onclick="expandPostCreator()">
+            <span class="muted-text" style="font-size: 13.5px;">Поделиться цитатой, отзывом или мыслью о книге...</span>
+            <span class="btn primary" style="padding: 5px 12px; font-size: 12px;">Написать</span>
+          </div>
+          <div class="post-creator-expanded">
+            <textarea id="postContent" rows="3" placeholder="Напишите текст поста или вставьте любимую цитату..." required></textarea>
+            <div class="post-creator-footer">
+              <select id="postBookSelect">
+                <option value="">Без привязки к книге</option>
+              </select>
+              <div style="display: flex; gap: 8px;">
+                <button type="button" class="btn secondary" onclick="collapsePostCreator()">Свернуть</button>
+                <button type="submit" class="btn primary">Опубликовать</button>
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <div class="feed-filter-tabs">
+          <button type="button" class="feed-tab active" data-feed-filter="all" onclick="setFeedFilter('all')">Вся лента</button>
+          <button type="button" class="feed-tab" data-feed-filter="books" onclick="setFeedFilter('books')">С книгами</button>
+          <button type="button" class="feed-tab" data-feed-filter="groups" onclick="setFeedFilter('groups')">Сообщества</button>
+        </div>
+
+        <div id="feedList" class="feed-list"></div>
+      </section>
+
+      <!-- ЭКРАН 2: ШОРТСЫ И LIVE-ЭФИРЫ -->
+      <section id="view-shorts" class="view">
+        <div style="display: flex; justify-content: center; margin-bottom: 12px;">
+          <div class="feed-filter-tabs" style="margin-bottom: 0; background: var(--bg-card); padding: 4px; border-radius: 999px; border: 1px solid var(--border-color);">
+            <button type="button" class="feed-tab active" id="shortsSubBtn-trailers" onclick="switchShortsSubTab('trailers')">🎬 Книжные шортсы</button>
+            <button type="button" class="feed-tab" id="shortsSubBtn-live" onclick="switchShortsSubTab('live')">🔴 LIVE эфиры</button>
+          </div>
+        </div>
+
+        <!-- Вкладка 1: Обычные шортсы -->
+        <div id="shortsList" class="shorts-grid"></div>
+
+        <!-- Вкладка 2: Прямой эфир с двигающимся котиком и смайликами -->
+        <div id="shortsLiveContainer" class="hidden">
+          <div class="live-stream-layout">
+            <!-- Сцена трансляции + панель смайликов -->
+            <div class="card" style="padding: 0; overflow: hidden;">
+              <div class="live-stage-box" id="liveStageBox">
+                <div class="live-top-overlay">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <span class="live-badge-dot">● LIVE</span>
+                    <span class="role-tag" style="background: rgba(0,0,0,0.65); color: #fff;">👁 <span id="liveViewersCount">128</span></span>
+                  </div>
+                  <button type="button" class="btn secondary" id="toggleWebcamLiveBtn" style="padding: 5px 10px; font-size: 11.5px;" onclick="toggleLiveWebcam()">
+                    📹 Моя камера
+                  </button>
+                </div>
+
+                <!-- Реальная камера (по желанию) -->
+                <video id="liveWebcamVideo" autoplay playsinline muted class="hidden" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:1;"></video>
+
+                <!-- Анимированный котик Блум в эфире -->
+                <div id="liveCatStage" class="live-cat-scene">
+                  <div class="live-cat-mover">
+                    <svg viewBox="0 0 140 140" width="155" height="155" style="overflow: visible;">
+                      <ellipse cx="70" cy="128" rx="40" ry="8" fill="rgba(0,0,0,0.45)"/>
+                      <g class="bloom-tail" style="transform-origin: 96px 100px;">
+                        <path d="M96 105 C124 102, 132 76, 118 66 C110 60, 104 72, 112 78 C116 82, 110 93, 94 94 Z" fill="#e67700"/>
+                      </g>
+                      <g class="bloom-breathe">
+                        <path d="M40 122 C38 92, 46 78, 70 78 C94 78, 102 92, 100 122 Z" fill="#e67700"/>
+                        <ellipse cx="70" cy="104" rx="17" ry="16" fill="#fed7aa"/>
+                        <path d="M36 52 L28 18 L58 36 Z" fill="#e67700"/>
+                        <path d="M39 47 L34 26 L53 38 Z" fill="#fda4af"/>
+                        <path d="M104 52 L112 18 L82 36 Z" fill="#e67700"/>
+                        <path d="M101 47 L106 26 L87 38 Z" fill="#fda4af"/>
+                        <ellipse cx="70" cy="58" rx="38" ry="33" fill="#ff922b"/>
+                        <circle cx="53" cy="56" r="10" fill="#fff"/>
+                        <circle cx="53" cy="56" r="6" fill="#10b981"/>
+                        <circle cx="53" cy="56" r="3" fill="#090d16"/>
+                        <circle cx="87" cy="56" r="10" fill="#fff"/>
+                        <circle cx="87" cy="56" r="6" fill="#10b981"/>
+                        <circle cx="87" cy="56" r="3" fill="#090d16"/>
+                        <path d="M66 64 L74 64 L70 68.5 Z" fill="#fb7185"/>
+                        <path d="M62 72 Q70 77 70 69 Q70 77 78 72" fill="none" stroke="#451a03" stroke-width="2.2" stroke-linecap="round"/>
+                        <path d="M34 90 L70 98 L106 90 L106 116 L70 124 L34 116 Z" fill="#1e293b"/>
+                        <path d="M37 88 L70 96 L103 88 L103 112 L70 120 L37 112 Z" fill="#f8fafc"/>
+                        <line x1="70" y1="96" x2="70" y2="120" stroke="#94a3b8" stroke-width="2"/>
+                      </g>
+                    </svg>
+                  </div>
+                  <div class="live-subtitle-pill" id="liveCatSpeechLine">
+                    🎙️ «Монитор мигнул янтарным светом, и кружка остывшего кофе плавно оторвалась от стола...»
+                  </div>
+                </div>
+
+                <!-- Слой вылетающих смайликов -->
+                <div id="liveReactionsLayer" class="live-reactions-layer"></div>
+              </div>
+
+              <!-- Панель смайликов для зрителей -->
+              <div style="padding: 12px 14px; background: var(--bg-card); border-top: 1px solid var(--border-color);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 6px; flex-wrap: wrap;">
+                  <strong style="font-size: 13.5px;">Вечерняя читка: «Код Архитектора»</strong>
+                  <span class="muted-text" style="font-size: 11.5px;">Жмите на реакции 👇</span>
+                </div>
+                <div class="live-emoji-dock">
+                  <button type="button" class="live-emoji-btn" onclick="sendLiveReaction('❤️')">❤️</button>
+                  <button type="button" class="live-emoji-btn" onclick="sendLiveReaction('🔥')">🔥</button>
+                  <button type="button" class="live-emoji-btn" onclick="sendLiveReaction('👏')">👏</button>
+                  <button type="button" class="live-emoji-btn" onclick="sendLiveReaction('😱')">😱</button>
+                  <button type="button" class="live-emoji-btn" onclick="sendLiveReaction('😂')">😂</button>
+                  <button type="button" class="live-emoji-btn" onclick="sendLiveReaction('📚')">📚</button>
+                  <button type="button" class="live-emoji-btn" onclick="sendLiveReaction('💎')">💎</button>
+                  <button type="button" class="live-emoji-btn" onclick="sendLiveReaction('🐾')">🐾</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Живой чат эфира -->
+            <div class="card live-chat-card">
+              <div style="padding: 10px 14px; border-bottom: 1px solid var(--border-color); background: var(--bg-hover);">
+                <strong>💬 Чат трансляции</strong>
+              </div>
+              <div id="liveChatMessages" style="flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; background: var(--bg-main);"></div>
+              <form onsubmit="sendLiveChatMessage(event)" style="display: flex; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--border-color); background: var(--bg-card);">
+                <input type="text" id="liveChatInput" placeholder="Написать в эфир..." autocomplete="off" required>
+                <button type="submit" class="btn primary" style="padding: 8px 14px;">→</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ЭКРАН 3: МЕССЕНДЖЕР (В СТИЛЕ TELEGRAM) -->
+      <section id="view-messenger" class="view messenger-view">
+        <div class="messenger-box" id="tgMessengerBox">
+          <div class="chat-sidebar">
+            <div class="tg-sidebar-top">
+              <div class="tg-search-wrap">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="tgChatSearch" placeholder="Поиск чатов и книг..." oninput="renderChatList()">
+              </div>
+              <div class="chat-tabs">
+                <button class="chat-tab active" data-tab="all">Все</button>
+                <button class="chat-tab" data-tab="books">Книги</button>
+                <button class="chat-tab" data-tab="genres">Жанры</button>
+                <button class="chat-tab" data-tab="dm">Личные</button>
+              </div>
+            </div>
+            <div id="chatList" class="chat-list"></div>
+          </div>
+
+          <div class="chat-window">
+            <div class="chat-header" id="chatHeader">
+              <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+                <button type="button" class="tg-back-btn" onclick="closeMobileChat()" title="К списку чатов">←</button>
+                <div class="tg-chat-avatar" id="activeChatAvatar" style="background: var(--bg-hover); color: var(--text-muted);">💬</div>
+                <div style="min-width: 0;">
+                  <h3 id="activeChatTitle" style="font-size: 15px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Выберите чат</h3>
+                  <span id="activeChatSubtitle" class="chat-subtitle" style="display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Нажмите на диалог слева</span>
+                </div>
+              </div>
+              <div id="chatHeaderControls" class="chat-controls"></div>
+            </div>
+
+            <div id="genreFilterBar" class="genre-filter-bar hidden">
+              <span>🔔 Уведомления о новинках:</span>
+              <select id="genreSizeFilter">
+                <option value="0">Все новые книги подряд</option>
+                <option value="200000">Только крупные (от 200 000 знаков)</option>
+              </select>
+            </div>
+
+            <div id="messagesList" class="messages-list"></div>
+
+            <form id="sendMessageForm" class="chat-input-bar hidden">
+              <input type="text" id="messageInput" placeholder="Написать сообщение..." autocomplete="off" required>
+              <button type="submit" class="btn primary send-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="22" y1="2" x2="11" y2="13"></line>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+              </button>
+            </form>
+            <div id="chatLockedNotice" class="chat-locked-notice hidden"></div>
+          </div>
+        </div>
+      </section>
+
+            <!-- ЭКРАН 4: СТУДИЯ АВТОРА (РЕДАКТОР КНИГ) -->
+    <!-- ЭКРАН 4: СТУДИЯ АВТОРА (РЕДАКТОР КНИГ) -->
+      <section id="view-more" class="view">
+        <div class="card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
+          <div class="auth-tabs" style="margin-bottom: 0; grid-template-columns: repeat(4, 1fr);">
+            <button type="button" class="chat-tab active" id="studioTabBooks" onclick="switchStudioSection('books')">Публикация</button>
+            <button type="button" class="chat-tab" id="studioTabSeries" onclick="switchStudioSection('series')">Циклы</button>
+            <button type="button" class="chat-tab" id="studioTabManage" onclick="switchStudioSection('manage')">Мои книги</button>
+            <button type="button" class="chat-tab" id="studioTabBlog" onclick="switchStudioSection('blog')">Мой блог</button>
+          </div>
+          <button type="button" class="btn secondary" onclick="openAuthorSite(appData.currentUser?.username)">Мой мини-сайт</button>
+        </div>
+
+        <!-- Вкладка библиотеки циклов автора -->
+        <div id="studioSeriesSection" class="hidden">
+          <div class="studio-layout">
+            <div class="card">
+              <h3>📚 Создать цикл книг</h3>
+              <p class="muted-text" style="margin-bottom: 10px;">Объединяйте книги в общую серию, чтобы читатели видели порядок томов:</p>
+              <form id="createSeriesForm" class="stack-form">
+                <input type="text" id="newSeriesTitle" placeholder="Название цикла (например: Хроники Архитектора)" required>
+                <input type="text" id="newSeriesCoauthor" list="allUsersDatalist" placeholder="Соавтор цикла (никнейм, если есть)">
+                <textarea id="newSeriesDesc" rows="3" placeholder="Общая аннотация цикла..."></textarea>
+                <button type="submit" class="btn primary">Создать цикл</button>
+              </form>
+            </div>
+            <div class="card">
+              <h3>Мои циклы и подключённые книги</h3>
+              <div id="studioMySeriesList" class="trending-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Вкладка управления и редактирования уже написанных книг и глав -->
+        <div id="studioManageSection" class="hidden">
+          <div class="card">
+            <h3 style="margin-bottom: 6px;">📚 Мои книги, циклы и редактор глав</h3>
+            <p class="muted-text" style="margin-bottom: 14px;">Здесь можно изменить обложку, описание, объединить книги в цикл или отредактировать любую главу:</p>
+            <div id="studioMyBooksManageList"></div>
+          </div>
+        </div>
+
+        <div id="studioBooksSection">
+        <div class="studio-layout">
+          <!-- Левая колонка: Настройки книги и выбор режима -->
+          <div class="card">
+            <h3>✍️ Студия автора</h3>
+            <p class="muted-text" style="margin-bottom: 12px;">Создайте новую книгу или добавьте главу в существующую:</p>
+
+            <div class="auth-tabs" style="margin-bottom: 14px;">
+              <button type="button" class="chat-tab active" id="studioModeNewBtn" onclick="switchStudioMode('new')">Новая книга</button>
+              <button type="button" class="chat-tab" id="studioModeChapterBtn" onclick="switchStudioMode('chapter')">Добавить главу</button>
+            </div>
+
+            <form id="newBookForm" class="stack-form">
+              <!-- Поле выбора существующей книги (показывается в режиме добавления главы) -->
+              <div id="existingBookSelectWrap" class="hidden">
+                <label class="muted-text">Выберите вашу книгу:</label>
+                <select id="studioExistingBookSelect"></select>
+              </div>
+
+              <!-- Поля новой книги -->
+              <div id="newBookFields" class="stack-form" style="margin-top: 0;">
+                <input type="text" id="bookTitle" placeholder="Название книги" required>
+                              <!-- 1. ЕДИНАЯ СТРОКА ВЫБОРА ЖАНРОВ И ПОДЖАНРОВ -->
+                <div class="genre-multiselect-wrapper" id="genreMultiselectWrapper">
+                  <div class="genre-single-line" onclick="openGenreDropdown()">
+                    <div id="selectedGenresInline" class="inline-chips-container"></div>
+                    <input type="text" id="inlineGenreSearch" class="inline-genre-input" placeholder="Жанры и поджанры (нажмите для выбора)..." oninput="filterGenreAccordion(this.value)" autocomplete="off">
+                    <span class="dropdown-arrow">▾</span>
+                  </div>
+                  <div id="genreAccordionDropdown" class="genre-accordion-dropdown hidden"></div>
+                </div>
+
+                <!-- 2. ЕДИНАЯ СТРОКА ВЫБОРА СТИЛЯ НАПИСАНИЯ -->
+                <div class="genre-multiselect-wrapper" id="styleMultiselectWrapper">
+                  <div class="genre-single-line" onclick="openStyleDropdown()">
+                    <div id="selectedStylesInline" class="inline-chips-container"></div>
+                    <input type="text" id="inlineStyleSearch" class="inline-genre-input" placeholder="Стиль написания (нажмите, чтобы выбрать)..." oninput="filterStyleDropdown(this.value)" autocomplete="off">
+                    <span class="dropdown-arrow">▾</span>
+                  </div>
+                  <div id="styleAccordionDropdown" class="genre-accordion-dropdown hidden"></div>
+                </div>
+
+                <!-- Скрытые поля для отправки на сервер -->
+                <input type="hidden" id="bookGenre" value="">
+                <input type="hidden" id="bookSubgenre" value="">
+                <input type="hidden" id="bookStyle" value="📖 Традиционный">
+
+                <div>
+                  <input type="text" id="bookCoauthor" list="allUsersDatalist" placeholder="Соавтор (никнейм на сайте, если пишете вдвоём)">
+                  <datalist id="allUsersDatalist"></datalist>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 42px 74px; gap: 6px; align-items: center;">
+                  <select id="bookSeriesSelect" title="Подключить книгу к циклу">
+                    <option value="0">Без цикла (одиночная книга)</option>
+                  </select>
+                  <button type="button" class="btn secondary" style="padding: 10px 0; font-size: 16px; font-weight: 700;" title="Создать новый цикл прямо здесь" onclick="toggleQuickSeriesBox('new')">+</button>
+                  <input type="number" id="bookSeriesNum" min="1" value="1" title="Номер тома в цикле" placeholder="№">
+                </div>
+
+                <!-- Быстрое создание цикла прямо в окне книги -->
+                <div id="quickSeriesBox-new" class="hidden" style="background: var(--bg-main); border: 1px solid var(--accent); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+                  <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <strong style="font-size: 12.5px;">Новый цикл книг</strong>
+                    <button type="button" class="close-banner" style="font-size: 13px;" onclick="toggleQuickSeriesBox('new')">✕</button>
+                  </div>
+                  <input type="text" id="quickSeriesTitle-new" placeholder="Название нового цикла...">
+                  <button type="button" class="btn primary" style="padding: 7px 12px; font-size: 12px;" onclick="submitQuickSeries('new')">Создать и выбрать</button>
+                </div>
+
+                <label class="muted-text">🖼️ Обложка книги (.jpg, .png, .webp):
+                  <input type="file" id="bookCoverUpload" accept="image/*" style="margin-top: 4px;">
+                </label>
+
+                <label class="muted-text">Цвет фона (если без обложки):
+                  <input type="color" id="bookColor" value="#d97706" style="height: 36px; margin-top: 4px;">
+                </label>
+                <label class="muted-text">🎬 Видео-трейлер для шортсов (.mp4 / .webm):
+                  <input type="file" id="bookVideo" accept="video/mp4,video/webm" style="margin-top: 4px;">
+                </label>
+                <textarea id="bookDesc" rows="2" placeholder="Короткая аннотация..." required></textarea>
+                <textarea id="bookTeaser" rows="2" placeholder="Цепляющий отрывок-тизер для ленты шортсов..." required></textarea>
+              </div>
+
+              <input type="text" id="chapterTitleInput" placeholder="Название главы (напр. Глава 1. Начало пути)" value="Глава 1">
+              <input type="hidden" id="bookChars" value="0">
+
+              <div class="studio-stats-bar">
+                <span>Символов: <strong id="editorCharCount">0</strong></span>
+                <span>Слов: <strong id="editorWordCount">0</strong></span>
+                <span id="draftSaveStatus" style="color: var(--accent);">Черновик сохранён</span>
+              </div>
+
+              <button type="submit" class="btn primary" id="studioSubmitBtn" style="padding: 12px; font-size: 14px;">
+                🚀 Опубликовать книгу
+              </button>
+            </form>
+          </div>
+
+          <!-- Правая колонка: Полноценный текстовый редактор (как Word) -->
+          <div class="card editor-card">
+            <div class="word-toolbar">
+              <select class="toolbar-select" onchange="execEditorCmd('formatBlock', this.value); this.value='P';">
+                <option value="P">Обычный текст</option>
+                <option value="H1">Заголовок главы</option>
+                <option value="H2">Подзаголовок</option>
+                <option value="BLOCKQUOTE">Цитата / Эпиграф</option>
+              </select>
+
+              <div class="toolbar-divider"></div>
+
+              <button type="button" class="tool-btn" title="Жирный (Ctrl+B)" onclick="execEditorCmd('bold')"><b>Ж</b></button>
+              <button type="button" class="tool-btn" title="Курсив (Ctrl+I)" onclick="execEditorCmd('italic')"><i>К</i></button>
+              <button type="button" class="tool-btn" title="Подчёркнутый (Ctrl+U)" onclick="execEditorCmd('underline')"><u>Ч</u></button>
+              <button type="button" class="tool-btn" title="Зачёркнутый" onclick="execEditorCmd('strikeThrough')"><s>S</s></button>
+
+              <div class="toolbar-divider"></div>
+
+              <button type="button" class="tool-btn" title="По левому краю" onclick="execEditorCmd('justifyLeft')">≡</button>
+              <button type="button" class="tool-btn" title="По центру" onclick="execEditorCmd('justifyCenter')">≣</button>
+              <button type="button" class="tool-btn" title="По ширине страницы" onclick="execEditorCmd('justifyFull')">☰</button>
+
+              <div class="toolbar-divider"></div>
+
+              <button type="button" class="tool-btn" title="Маркированный список" onclick="execEditorCmd('insertUnorderedList')">• Список</button>
+              <button type="button" class="tool-btn" title="Нумерованный список" onclick="execEditorCmd('insertOrderedList')">1. Список</button>
+              <button type="button" class="tool-btn" title="Разделитель сцен" onclick="insertSceneBreak()">* * *</button>
+
+              <div class="toolbar-divider"></div>
+
+              <input type="file" id="importBookFileInput" accept=".txt,.docx,.fb2,.zip" class="hidden" onchange="handleBookFileImport(this)">
+              <button type="button" class="tool-btn" style="border-color: var(--accent); color: var(--accent); font-weight: 600;" onclick="document.getElementById('importBookFileInput').click()">📂 Импорт (.txt, .docx, .fb2)</button>
+
+              <button type="button" class="tool-btn" title="Очистить черновик" onclick="clearEditorDraft()" style="margin-left: auto; color: #ef4444;">🗑️</button>
+            </div>
+
+            <!-- Панель результата импорта и автоматической проверки файла -->
+            <div id="importResultPanel" class="ai-helper-panel hidden">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <strong id="importFileHeading">Файл загружен</strong>
+                <button type="button" class="close-banner" onclick="document.getElementById('importResultPanel').classList.add('hidden')">✕</button>
+              </div>
+              <div id="importCheckStatus" style="font-size: 12.5px; margin-bottom: 10px; padding: 8px 10px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-color);"></div>
+              <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                <select id="importChapterPicker" style="width: auto; min-width: 190px;"></select>
+                <button type="button" class="btn secondary" style="padding: 6px 12px; font-size: 12px;" onclick="loadSelectedImportedChapter()">Вставить выбранную главу в редактор</button>
+                <button type="button" class="btn primary" id="bulkImportAllBtn" style="padding: 6px 12px; font-size: 12px;" onclick="bulkUploadImportedChapters()">Загрузить все главы в книгу разом</button>
+              </div>
+            </div>
+
+                        <!-- Лист бумаги для написания текста -->
+            <div id="bookWordEditor" class="word-sheet" contenteditable="true" data-placeholder="Начните писать главу здесь... Всё форматирование работает как в Word, а текст автоматически сохраняется в черновик даже без интернета."></div>
+          </div>
+        </div>
+        </div>
+
+        <div id="studioBlogSection" class="hidden">
+          <div class="studio-layout">
+            <div class="card">
+              <h3 id="blogEditorTitle">📝 Новая запись в блог</h3>
+              <p class="muted-text" style="margin-bottom: 12px;">Запись появится на вашей публичной стене и в общей ленте.</p>
+              <form id="studioBlogForm" class="stack-form">
+                <input type="hidden" id="editingPostId" value="">
+                <textarea id="studioBlogText" rows="6" placeholder="Напишите пост, анонс главы или мысли..." required></textarea>
+                <label class="muted-text">Прикрепить книгу:
+                  <select id="studioBlogBookSelect" style="margin-top: 4px;"><option value="">Без привязки к книге</option></select>
+                </label>
+                <div style="display: flex; gap: 8px;">
+                  <button type="submit" class="btn primary" id="studioBlogSubmitBtn" style="flex: 1;">🚀 Опубликовать на стене</button>
+                  <button type="button" class="btn secondary hidden" id="studioBlogCancelEditBtn" onclick="cancelEditBlogPost()">Отмена</button>
+                </div>
+              </form>
+            </div>
+            <div class="card">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <h3>📊 Мои записи и отклик</h3>
+                <span class="muted-text" id="studioBlogStats">Записей: 0 • Лайков: 0</span>
+              </div>
+              <div id="studioMyPostsList" class="feed-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Книжная полка снизу -->
+        <div class="card" style="margin-top: 16px;">
+          <h3>📚 Моя книжная полка</h3>
+          <p class="muted-text">Книги, сохранённые из шортсов и ленты:</p>
+          <div id="savedBooksList" class="saved-list"></div>
+        </div>
+           </section>
+
+      <!-- ЭКРАН 4.5: МИНИ-САЙТ / СТЕНА АВТОРА -->
+      <section id="view-author" class="view">
+        <div style="margin-bottom: 12px;">
+          <button type="button" class="btn secondary" onclick="goBackFromAuthorSite()">← Назад</button>
+        </div>
+        <div class="card account-hero-card">
+          <div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap;">
+            <div class="avatar-circle" id="authorSiteAvatar" style="width: 76px; height: 76px; font-size: 30px; margin: 0;">?</div>
+            <div style="flex: 1; min-width: 200px;">
+              <h2 id="authorSiteName" style="margin-bottom: 4px;">Имя автора</h2>
+              <div id="authorSiteBadges" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;"></div>
+              <p id="authorSiteBio" class="muted-text" style="margin: 0;"></p>
+            </div>
+            <div id="authorSiteActions" style="display: flex; flex-direction: column; gap: 8px;"></div>
+          </div>
+        </div>
+        <div class="card" id="authorSiteBooksCard" style="margin-bottom: 16px;">
+          <h3 style="margin-bottom: 12px;">📚 Книги автора</h3>
+          <div id="authorSiteBooks" class="saved-list"></div>
+        </div>
+        <div class="card" style="margin-bottom: 12px; padding: 14px 18px;">
+          <h3 style="margin: 0;">🧱 Стена автора</h3>
+        </div>
+        <div id="authorSiteWall" class="feed-list"></div>
+      </section>
+
+      <!-- ЭКРАН 5: АДМИН-ПАНЕЛЬ (ТОЛЬКО ДЛЯ СОЗДАТЕЛЯ) -->
+
+
+
+      <!-- ЭКРАН 4.6: СТРАНИЦА СООБЩЕСТВА ИЛИ ЖАНРА (КАК В ВК) -->
+      <section id="view-community" class="view">
+        <div style="margin-bottom: 12px;">
+          <button type="button" class="btn secondary" onclick="switchView('feed')">← Назад в ленту</button>
+        </div>
+
+        <div class="card account-hero-card">
+          <div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap;">
+            <div class="avatar-circle" id="communityAvatar" style="width: 72px; height: 72px; font-size: 28px; margin: 0;">👥</div>
+            <div style="flex: 1; min-width: 200px;">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <h2 id="communityTitle" style="margin: 0;">Название сообщества</h2>
+                <span class="role-tag" id="communityTypeBadge">Сообщество</span>
+              </div>
+              <p id="communityDesc" class="muted-text" style="margin: 6px 0;"></p>
+              <div id="communityStats" class="muted-text" style="font-size: 12px;"></div>
+            </div>
+            <div id="communityActions" style="display: flex; flex-direction: column; gap: 8px;"></div>
+          </div>
+        </div>
+
+        <!-- Форма новой записи на стене сообщества (показывается участникам) -->
+        <form id="communityPostForm" class="card post-creator hidden" style="margin-bottom: 14px;">
+          <textarea id="communityPostContent" rows="2" placeholder="Написать запись на стене сообщества..." required></textarea>
+          <div class="post-creator-footer" style="justify-content: flex-end;">
+            <button type="submit" class="btn primary">Опубликовать в группе</button>
+          </div>
+        </form>
+
+        <div id="communityBooksSection" class="card hidden" style="margin-bottom: 14px;">
+          <h4 style="margin-bottom: 10px;">📚 Книги этого жанра</h4>
+          <div id="communityBooksList" class="saved-list"></div>
+        </div>
+
+        <div id="communityWall" class="feed-list"></div>
+      </section>
+
+      <!-- ЭКРАН 4.7: ЧИТАЛКА КНИГ -->
+      <section id="view-reader" class="view">
+        <div class="card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <button type="button" class="btn secondary" onclick="closeBookReader()">← Назад</button>
+            <div>
+              <h3 id="readerBookTitle" style="margin: 0;">Название книги</h3>
+              <span id="readerBookAuthor" class="muted-text" style="font-size: 12.5px; cursor: pointer; text-decoration: underline dotted;">Автор</span>
+            </div>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <select id="readerChapterSelect" onchange="renderReaderChapter(Number(this.value))" style="width: auto; min-width: 170px;"></select>
+            <div style="display: inline-flex; align-items: center; gap: 4px; background: var(--bg-hover); padding: 3px 6px; border-radius: 10px; border: 1px solid var(--border-color);">
+              <button type="button" class="tool-btn" title="Уменьшить шрифт" onclick="changeReaderFontSize(-1)">A−</button>
+              <span id="readerFontSizeLabel" style="font-size: 12px; min-width: 32px; text-align: center;">17px</span>
+              <button type="button" class="tool-btn" title="Увеличить шрифт" onclick="changeReaderFontSize(1)">A+</button>
+            </div>
+            <button type="button" class="btn primary" id="readerDiscussBtn">Обсудить в клубе</button>
+          </div>
+        </div>
+
+        <article class="card" style="max-width: 780px; margin: 0 auto 16px; padding: 28px 32px;">
+          <h2 id="readerChapterHeading" style="margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--border-color);">Глава 1</h2>
+          <div id="readerContent" style="font-size: 17px; line-height: 1.85; word-wrap: break-word;"></div>
+        </article>
+
+        <div style="max-width: 780px; margin: 0 auto; display: flex; justify-content: space-between; gap: 10px;">
+          <button type="button" class="btn secondary" id="readerPrevBtn" onclick="stepReaderChapter(-1)">← Предыдущая глава</button>
+          <button type="button" class="btn primary" id="readerNextBtn" onclick="stepReaderChapter(1)">Следующая глава →</button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- 3. ПРАВАЯ ПАНЕЛЬ -->
+    <aside class="right-panel">
+      <div class="card">
+        <h4><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> Сообщества</h4>
+        <button type="button" class="btn primary" style="width: 100%; margin-top: 10px;" onclick="event.stopPropagation(); openCreateGroupModal()">+ Создать группу</button>
+        <div id="trendingGroups" class="trending-list"></div>
+      </div>
+      <div class="card">
+        <h4><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg> Активные клубы книг</h4>
+        <div id="trendingClubs" class="trending-list"></div>
+      </div>
+      <div class="card">
+        <h4><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg> Жанровые сообщества</h4>
+        <button type="button" class="btn primary" style="width: 100%; margin-top: 10px;" onclick="event.stopPropagation(); openAddGuildModal()">+ Добавить жанр</button>
+        <div id="trendingGenres" class="trending-list"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ВХОДА / РЕГИСТРАЦИИ ПО ПОЧТЕ -->
+  <div id="authModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+        <h3 id="authModalTitle">Вход в Verblume</h3>
+        <button class="close-banner" onclick="closeAuthModal()">✕</button>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="chat-tab active" id="tabLogin" onclick="switchAuthMode('login')">Вход</button>
+        <button class="chat-tab" id="tabRegister" onclick="switchAuthMode('register')">Регистрация</button>
+      </div>
+
+      <form id="authForm" class="stack-form">
+        <input type="text" id="authLoginInput" placeholder="Email (например, vetrov@mail.ru) или логин">
+        <input type="text" id="authUsernameInput" class="hidden" placeholder="Придумайте никнейм">
+        <input type="email" id="authEmailInput" class="hidden" placeholder="Ваша почта (mail.ru, yandex.ru, gmail.com)">
+        <div id="authVerifyRow" class="hidden" style="display: flex; gap: 6px;">
+          <input type="text" id="authCodeInput" placeholder="Код из письма (6 цифр)">
+          <button type="button" class="btn secondary" id="sendCodeBtn" style="white-space: nowrap;" onclick="requestEmailVerifyCode()">Получить код</button>
+        </div>
+        <select id="authRoleInput" class="hidden">
+          <option value="reader">👤 Я читатель</option>
+          <option value="author">✍️ Я автор книг</option>
+        </select>
+        <input type="password" id="authPasswordInput" placeholder="Пароль" required>
+        <button type="submit" class="btn primary" id="authSubmitBtn">Войти</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО СОЗДАНИЯ СООБЩЕСТВА -->
+  <div id="createGroupModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+        <h3>👥 Новое сообщество</h3>
+        <button type="button" class="close-banner" onclick="closeCreateGroupModal()">✕</button>
+      </div>
+      <form id="createGroupForm" class="stack-form">
+        <input type="text" id="newGroupName" placeholder="Название группы (например: Любители тёмного фэнтези)" required>
+        <textarea id="newGroupDesc" rows="3" placeholder="О чём ваше сообщество? Правила или тематика..."></textarea>
+        <label class="muted-text">Цвет обложки сообщества:
+          <input type="color" id="newGroupColor" value="#d97706" style="height: 36px; margin-top: 4px;">
+        </label>
+        <button type="submit" class="btn primary">Создать сообщество</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ВЫБОРА ЖАНРОВЫХ СООБЩЕСТВ -->
+  <div id="addGuildModal" class="modal-overlay hidden">
+    <div class="modal-card" style="max-width: 440px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <h3>📚 Жанровые сообщества</h3>
+        <button type="button" class="close-banner" onclick="closeAddGuildModal()">✕</button>
+      </div>
+      <p class="muted-text" style="font-size: 12.5px; margin-bottom: 10px;">Выберите жанры, на сообщества и чаты которых хотите подписаться:</p>
+      <input type="text" id="guildSearchInput" placeholder="Поиск жанра..." oninput="renderAddGuildList()" style="margin-bottom: 10px;">
+      <div id="allGuildsCatalogList" class="trending-list" style="max-height: 320px; overflow-y: auto; margin-top: 0;"></div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО УВЕДОМЛЕНИЙ -->
+  <div id="notifModal" class="modal-overlay hidden">
+    <div class="modal-card" style="max-width: 440px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h3>🔔 Уведомления</h3>
+        <button type="button" class="close-banner" onclick="document.getElementById('notifModal').classList.add('hidden')">✕</button>
+      </div>
+      <div id="notifList" class="trending-list" style="max-height: 360px; overflow-y: auto; margin-top: 0;"></div>
+    </div>
+  </div>
+
+  <!-- ПЛАВАЮЩИЙ 3D-КОТИК БЛУМ (ГИД, ИИ-ПОМОЩНИК И ПИТОМЕЦ) -->
+  <div id="bloomSpotlightFrame" class="bloom-spotlight-frame hidden"></div>
+
+  <div id="mascotWidget" class="mascot-widget">
+    <div id="mascotTourCard" class="mascot-tour-card hidden">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+        <span class="role-tag" id="mascotTourStepBadge">Гид по экрану • 1/4</span>
+        <button type="button" class="close-banner" style="font-size: 12px;" onclick="finishMascotTour(true)">Закрыть ✕</button>
+      </div>
+      <h4 id="mascotTourTitle" style="margin-bottom: 6px;">Мяу! Давай покажу этот раздел</h4>
+      <p id="mascotTourText" style="font-size: 13.5px; line-height: 1.5; margin-bottom: 12px;">
+        Подсвечиваю ключевые кнопки на экране.
+      </p>
+      <div style="display: flex; justify-content: space-between; gap: 8px;">
+        <button type="button" class="btn secondary" style="padding: 6px 12px; font-size: 12px;" id="mascotTourPrevBtn" onclick="prevMascotTourStep()">← Назад</button>
+        <button type="button" class="btn primary" style="padding: 6px 14px; font-size: 12px;" id="mascotTourNextBtn" onclick="nextMascotTourStep()">Дальше →</button>
+      </div>
+    </div>
+
+    <div id="mascotSpeechBubble" class="mascot-speech-bubble hidden">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+        <div id="mascotBubbleText" style="font-size: 12.5px; line-height: 1.45;">Мяу!</div>
+        <button type="button" class="close-banner" style="font-size: 12px; line-height: 1;" onclick="hideMascotBubble()">✕</button>
+      </div>
+      <div id="mascotBubbleActions" style="display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap;"></div>
+    </div>
+
+    <div id="mascotChatBox" class="mascot-chat-box hidden">
+      <div class="mascot-header">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span class="mascot-online-dot"></span>
+          <div>
+            <strong style="font-size: 13.5px;">Блум • Ур. <span id="bloomLevelLabel">1</span></strong>
+            <div class="muted-text" style="font-size: 11px;">Рыбки: <strong id="bloomFishCount" style="color: var(--accent);">3</strong> 🐟</div>
+          </div>
+        </div>
+        <div style="display: flex; gap: 6px; align-items: center;">
+          <button type="button" class="tool-btn" id="quickMuteCatBtn" style="padding: 3px 7px; font-size: 11px;" title="Включить/выключить всплывающие реплики" onclick="toggleCatSilentQuick()">Тихо</button>
+          <button type="button" class="tool-btn ai-tool-btn" style="padding: 3px 8px; font-size: 11px;" title="Подсветить элементы этого экрана" onclick="startSectionTour()">Гид</button>
+          <button type="button" class="tool-btn" style="padding: 3px 7px; font-size: 11px; color: #f87171; margin-right: 8px;" title="Скрыть котика с экрана" onclick="hideCatCompletely()">Скрыть</button>
+          <button type="button" class="close-banner" style="padding: 4px 8px; font-size: 16px; background: var(--bg-card); border-radius: 8px;" title="Закрыть окно чата" onclick="toggleMascotChat()">✕</button>
+        </div>
+      </div>
+
+      <div class="auth-tabs" style="margin-bottom: 0; grid-template-columns: repeat(3, 1fr); background: var(--bg-card);">
+        <button type="button" class="chat-tab active" id="bloomTabChat" onclick="switchBloomTab('chat')">Чат и ИИ</button>
+        <button type="button" class="chat-tab" id="bloomTabCare" onclick="switchBloomTab('care')">Уход и игра</button>
+        <button type="button" class="chat-tab" id="bloomTabHats" onclick="switchBloomTab('hats')">Шапочки</button>
+      </div>
+
+      <div id="bloomPanelChat">
+        <div id="mascotMessages" class="mascot-messages">
+          <div class="mascot-msg bot">
+            Мяу! Я Блум. Посоветую книгу, помогу в Студии или просто поболтаем — обращайся когда хочешь!
+          </div>
+        </div>
+        <div class="mascot-quick-pills">
+          <button type="button" onclick="askMascotQuick('Посоветуй интересную книгу с сайта')">Посоветуй книгу</button>
+          <button type="button" onclick="askMascotQuick('Где выложить свою книгу?')">Как издать книгу?</button>
+          <button type="button" onclick="askMascotQuick('Как сменить тему оформления?')">Темы</button>
+        </div>
+        <form id="mascotForm" class="mascot-input-row">
+          <input type="text" id="mascotInput" placeholder="Спроси котика о сайте или книгах..." autocomplete="off" required>
+          <button type="submit" class="btn primary" style="padding: 8px 12px;">→</button>
+        </form>
+      </div>
+
+      <div id="bloomPanelCare" class="hidden" style="padding: 12px; background: var(--bg-main);">
+        <div style="margin-bottom: 10px;">
+          <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px;">
+            <span>Сытость</span><span id="bloomHungerVal">80%</span>
+          </div>
+          <div class="bloom-bar-bg"><div id="bloomHungerBar" class="bloom-bar-fill" style="width: 80%;"></div></div>
+        </div>
+        <div style="margin-bottom: 12px;">
+          <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px;">
+            <span>Настроение и дружба</span><span id="bloomMoodVal">85%</span>
+          </div>
+          <div class="bloom-bar-bg"><div id="bloomMoodBar" class="bloom-bar-fill" style="width: 85%; background: #10b981;"></div></div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+          <button type="button" class="btn primary" style="font-size: 12px; padding: 8px;" onclick="feedBloomCat()">🐟 Покормить (1 рыб.)</button>
+          <button type="button" class="btn secondary" id="laserToggleBtn" style="font-size: 12px; padding: 8px;" onclick="toggleBloomLaser()">🔴 Лазерная указка</button>
+          <button type="button" class="btn secondary" style="font-size: 12px; padding: 8px;" onclick="petBloomCat()">✋ Погладить</button>
+          <button type="button" class="btn secondary" id="sleepToggleBtn" style="font-size: 12px; padding: 8px;" onclick="toggleBloomSleep()">💤 Уложить спать</button>
+        </div>
+        <p class="muted-text" style="font-size: 11.5px; margin: 0;">Читай главы книг — за каждую главу Блум получает +1 рыбку!</p>
+      </div>
+
+      <div id="bloomPanelHats" class="hidden" style="padding: 12px; background: var(--bg-main);">
+        <p class="muted-text" style="font-size: 12px; margin-bottom: 8px;">Выбери шапочку или аксессуар для 3D-модели:</p>
+        <div id="bloomHatsGrid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;"></div>
+      </div>
+    </div>
+
+    <!-- Компактный значок, когда котик свёрнут -->
+    <button type="button" id="catMinimizedBtn" class="mascot-minimized-btn hidden" onclick="toggleCatMinimized(false)" title="Развернуть помощника Блума">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7 1.39-.58 4.72.23 6.5 2.23A9.04 9.04 0 0 1 12 5Z"></path>
+        <path d="M8 14v.5"></path>
+        <path d="M16 14v.5"></path>
+        <path d="M11.25 16.25h1.5L12 17l-.75-.75Z"></path>
+      </svg>
+    </button>
+
+    <!-- 2.5D-КОТИК БЛУМ (АНИМИРОВАННЫЙ ПЕРСОНАЖ) -->
+    <div id="cat3dBtn" class="mascot-25d-stage" style="position: relative;" onclick="onMascot3dClick()" title="Нажми, чтобы открыть чат с Блумом">
+      <button type="button" class="mascot-mini-help" title="Что здесь находится? (Подсветить элементы)" onclick="event.stopPropagation(); startSectionTour();">?</button>
+      <button type="button" class="mascot-mini-close" title="Свернуть в значок" onclick="event.stopPropagation(); toggleCatMinimized(true);">✕</button>
+      <svg id="bloom25dSvg" viewBox="0 0 140 140" width="100%" height="100%" style="overflow: visible;">
+        <defs>
+          <radialGradient id="bFurMain" cx="38%" cy="28%" r="72%">
+            <stop offset="0%" stop-color="#ffb74d"/>
+            <stop offset="55%" stop-color="#e67700"/>
+            <stop offset="100%" stop-color="#8c3b00"/>
+          </radialGradient>
+          <radialGradient id="bFurBelly" cx="50%" cy="40%" r="65%">
+            <stop offset="0%" stop-color="#fff3bf"/>
+            <stop offset="100%" stop-color="#fed7aa"/>
+          </radialGradient>
+          <linearGradient id="bEarPink" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#fda4af"/>
+            <stop offset="100%" stop-color="#e11d48"/>
+          </linearGradient>
+          <radialGradient id="bEyeGreen" cx="35%" cy="35%" r="65%">
+            <stop offset="0%" stop-color="#6ee7b7"/>
+            <stop offset="55%" stop-color="#10b981"/>
+            <stop offset="100%" stop-color="#064e3b"/>
+          </radialGradient>
+          <filter id="bDropShadow" x="-15%" y="-15%" width="130%" height="135%">
+            <feDropShadow dx="0" dy="6" stdDeviation="4" flood-color="#000000" flood-opacity="0.45"/>
+          </filter>
+        </defs>
+
+        <!-- Мягкая тень снизу -->
+        <ellipse cx="70" cy="128" rx="36" ry="7" fill="rgba(0,0,0,0.35)"/>
+
+        <!-- Виляющий хвостик -->
+        <g id="bloomTail" class="bloom-tail">
+          <path d="M96 105 C124 102, 132 76, 118 66 C110 60, 104 72, 112 78 C116 82, 110 93, 94 94 Z" fill="url(#bFurMain)" filter="url(#bDropShadow)"/>
+        </g>
+
+        <!-- Тело котика -->
+        <g id="bloomBodyGroup" class="bloom-breathe" filter="url(#bDropShadow)">
+          <path d="M40 122 C38 92, 46 78, 70 78 C94 78, 102 92, 100 122 Z" fill="url(#bFurMain)"/>
+          <ellipse cx="70" cy="104" rx="17" ry="16" fill="url(#bFurBelly)"/>
+
+          <!-- Уютный шарфик (Аксессуар) -->
+          <g id="hat-scarf" style="display:none;">
+            <path d="M43 79 Q70 91 97 79 L95 89 Q70 100 45 89 Z" fill="#dc2626"/>
+            <path d="M80 86 L92 86 L96 112 L83 110 Z" fill="#b91c1c"/>
+          </g>
+
+          <!-- Голова -->
+          <g id="bloomHead">
+            <!-- Левое ушко -->
+            <g id="bloomEarL" class="bloom-ear-l">
+              <path d="M36 52 L28 18 L58 36 Z" fill="url(#bFurMain)"/>
+              <path d="M39 47 L34 26 L53 38 Z" fill="url(#bEarPink)"/>
+            </g>
+            <!-- Правое ушко -->
+            <g id="bloomEarR" class="bloom-ear-r">
+              <path d="M104 52 L112 18 L82 36 Z" fill="url(#bFurMain)"/>
+              <path d="M101 47 L106 26 L87 38 Z" fill="url(#bEarPink)"/>
+            </g>
+
+            <!-- Объёмная мордочка -->
+            <ellipse cx="70" cy="58" rx="38" ry="33" fill="url(#bFurMain)"/>
+            <!-- Блик на лбу для 2.5D-объёма -->
+            <ellipse cx="58" cy="36" rx="16" ry="7" fill="rgba(255,255,255,0.22)" transform="rotate(-15 58 36)"/>
+            <!-- Полоски на лбу -->
+            <path d="M65 27 L67 35 M70 26 L70 36 M75 27 L73 35" stroke="#9a3412" stroke-width="2.2" stroke-linecap="round"/>
+
+            <!-- Глаза (обычные с подвижными зрачками) -->
+            <g id="bloomEyesNormal">
+              <circle cx="53" cy="56" r="10.5" fill="#ffffff"/>
+              <g id="bloomPupilL">
+                <circle cx="53" cy="56" r="7.5" fill="url(#bEyeGreen)"/>
+                <circle cx="53" cy="56" r="4" fill="#090d16"/>
+                <circle cx="50.5" cy="53" r="2.3" fill="#ffffff"/>
+              </g>
+
+              <circle cx="87" cy="56" r="10.5" fill="#ffffff"/>
+              <g id="bloomPupilR">
+                <circle cx="87" cy="56" r="7.5" fill="url(#bEyeGreen)"/>
+                <circle cx="87" cy="56" r="4" fill="#090d16"/>
+                <circle cx="84.5" cy="53" r="2.3" fill="#ffffff"/>
+              </g>
+            </g>
+
+            <!-- Закрытые глазки (когда спит или жмурится от ласки) -->
+            <g id="bloomEyesClosed" style="display:none;">
+              <path d="M44 57 Q53 63 62 57" fill="none" stroke="#451a03" stroke-width="3" stroke-linecap="round"/>
+              <path d="M78 57 Q87 63 96 57" fill="none" stroke="#451a03" stroke-width="3" stroke-linecap="round"/>
+            </g>
+
+            <!-- Щёчки, носик и ротик -->
+            <ellipse cx="63" cy="69" rx="7" ry="5.5" fill="url(#bFurBelly)"/>
+            <ellipse cx="77" cy="69" rx="7" ry="5.5" fill="url(#bFurBelly)"/>
+            <path d="M66 64 L74 64 L70 68.5 Z" fill="#fb7185"/>
+            <path d="M62 72 Q70 77 70 69 Q70 77 78 72" fill="none" stroke="#451a03" stroke-width="2.2" stroke-linecap="round"/>
+
+            <!-- Усики -->
+            <line x1="24" y1="60" x2="40" y2="63" stroke="#ffedd5" stroke-width="1.6" stroke-linecap="round"/>
+            <line x1="23" y1="68" x2="40" y2="68" stroke="#ffedd5" stroke-width="1.6" stroke-linecap="round"/>
+            <line x1="116" y1="60" x2="100" y2="63" stroke="#ffedd5" stroke-width="1.6" stroke-linecap="round"/>
+            <line x1="117" y1="68" x2="100" y2="68" stroke="#ffedd5" stroke-width="1.6" stroke-linecap="round"/>
+
+            <!-- Очки читателя (Аксессуар) -->
+            <g id="hat-glasses" style="display:none;">
+              <circle cx="53" cy="56" r="12.5" fill="rgba(255,255,255,0.12)" stroke="#1e293b" stroke-width="2.6"/>
+              <circle cx="87" cy="56" r="12.5" fill="rgba(255,255,255,0.12)" stroke="#1e293b" stroke-width="2.6"/>
+              <line x1="65.5" y1="56" x2="74.5" y2="56" stroke="#1e293b" stroke-width="2.6"/>
+            </g>
+
+            <!-- Берет писателя (Аксессуар) -->
+            <g id="hat-beret" style="display:none;">
+              <ellipse cx="74" cy="25" rx="26" ry="10" fill="#2563eb" transform="rotate(-10 74 25)"/>
+              <path d="M74 15 L77 10" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round"/>
+            </g>
+
+            <!-- Шляпа мага (Аксессуар) -->
+            <g id="hat-wizard" style="display:none;">
+              <ellipse cx="70" cy="27" rx="34" ry="7" fill="#5b21b6"/>
+              <path d="M48 27 L70 -6 L92 27 Z" fill="#7c3aed"/>
+              <polygon points="70,6 72,11 77,11 73,14 74,19 70,16 66,19 67,14 63,11 68,11" fill="#fbbf24"/>
+            </g>
+
+            <!-- Корона книголюба (Аксессуар) -->
+            <g id="hat-crown" style="display:none;">
+              <path d="M52 26 L50 10 L61 19 L70 7 L79 19 L90 10 L88 26 Z" fill="#fbbf24" stroke="#d97706" stroke-width="1.5" stroke-linejoin="round"/>
+            </g>
+          </g>
+
+          <!-- Книжка в лапках (поднимается, когда Блум читает в паузе) -->
+          <g id="bloomBookGroup" class="bloom-book-rest">
+            <path d="M36 96 L70 103 L104 96 L104 118 L70 125 L36 118 Z" id="bloomBookCover" fill="#1e293b"/>
+            <path d="M39 94 L70 101 L101 94 L101 114 L70 121 L39 114 Z" fill="#f8fafc"/>
+            <line x1="70" y1="101" x2="70" y2="121" stroke="#cbd5e1" stroke-width="2"/>
+          </g>
+
+          <!-- Передние лапки -->
+          <ellipse cx="48" cy="112" rx="9" ry="7" fill="url(#bFurBelly)" stroke="#d97706" stroke-width="1"/>
+          <ellipse cx="92" cy="112" rx="9" ry="7" fill="url(#bFurBelly)" stroke="#d97706" stroke-width="1"/>
+        </g>
+
+        <!-- Буковки сна Zzz -->
+        <g id="bloomZzz" style="display:none;">
+          <text x="102" y="34" fill="var(--accent)" font-size="14" font-weight="700" class="bloom-zzz-anim">z</text>
+          <text x="112" y="22" fill="var(--accent)" font-size="18" font-weight="700" class="bloom-zzz-anim">Z</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <!-- МОДАЛЬНОЕ ОКНО РЕДАКТИРОВАНИЯ КНИГИ И ГЛАВ -->
+  <div id="editBookModal" class="modal-overlay hidden">
+    <div class="modal-card" style="max-width: 560px; max-height: 88vh; overflow-y: auto;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h3 id="editBookModalTitle">✏️ Редактирование книги</h3>
+        <button type="button" class="close-banner" onclick="document.getElementById('editBookModal').classList.add('hidden')">✕</button>
+      </div>
+      <div id="editBookModalBody"></div>
+    </div>
+  </div>
+
+   <script src="{{ url_for('static', filename='state.js', v='35') }}"></script>
+  <script src="{{ url_for('static', filename='theme.js', v='35') }}"></script>
+  <script src="{{ url_for('static', filename='auth.js', v='35') }}"></script>
+  <script src="{{ url_for('static', filename='feed.js', v='35') }}"></script>
+  <script src="{{ url_for('static', filename='messenger.js', v='35') }}"></script>
+  <script src="{{ url_for('static', filename='studio_editor.js', v='35') }}"></script>
+  <script src="{{ url_for('static', filename='studio_manage.js', v='35') }}"></script>
+  <script src="{{ url_for('static', filename='bloom.js', v='35') }}"></script>
+  <script src="{{ url_for('static', filename='live.js', v='35') }}"></script>
+  <script src="{{ url_for('static', filename='app.js', v='35') }}"></script>
+</body>
+</html>
