@@ -1,3 +1,11 @@
 .venv/
 __pycache__/
 .idea/
+.env
+venv/
+.backups/
+logs/
+reports/
+tasks.txt
+PROJECT_CONTEXT.txt
+*.zip
